@@ -4,6 +4,7 @@ from PyQt5.QtGui import QPixmap,QIcon
 from PyQt5.QtSvg import QSvgRenderer
 from PyQt5.QtGui import QPainter
 FIGURES={
+'Application':'<path d="M4 5l11 2v10L4 14z" fill="#efa649" stroke="#ac773b"/><path d="M17 7l11-3v10l-11 3z" fill="#70a9c6" stroke="#547f9e"/><path d="M4 17l11 3v9L4 25z" fill="#df7972" stroke="#aa5850"/><path d="M17 20l11-4v10l-11 3z" fill="#98bc77" stroke="#698f53"/>',
 'Paste':'<rect x="6" y="5" width="17" height="23" rx="2" fill="#eec46a"/><rect x="10" y="3" width="9" height="5" rx="1" fill="#93a8b8"/><path d="M14 12h12l3 4v13H14z" fill="#fffdf6"/><path d="M17 19h9m-9 4h9" stroke="#8fabc4"/>',
 'Cut':'<path d="M9 24L24 5 15 22 7 5" fill="#e1e8ee"/><g fill="#5c9ed3"><circle cx="9" cy="24" r="4"/><circle cx="18" cy="24" r="4"/></g>',
 'Copy':'<path d="M5 4h14l3 4v16H5z" fill="#dddde8"/><path d="M11 9h13l4 4v16H11z" fill="#fbffff"/><path d="M15 16h9m-9 4h9m-9 4h6" stroke="#88a6c6"/>',

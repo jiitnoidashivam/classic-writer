@@ -18,6 +18,7 @@ with TemporaryDirectory() as scratch:
     assert win.edit.toPlainText()=='A paragraph\nBold Word'
     assert win.edit.document().lastBlock().begin().fragment().charFormat().fontWeight()==QFont.Bold
     for i in range(win.tabs.count()):
+        if not win.tabs.isTabVisible(i):continue
         QTest.mouseClick(win.tabs,Qt.LeftButton,pos=win.tabs.tabRect(i).center());assert win.ribbon.currentIndex()==i
     win.tabs.setCurrentIndex(0);app.processEvents()
     win.grab().save('/tmp/classic-writer-window.png')
