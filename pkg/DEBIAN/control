@@ -1,10 +1,10 @@
 Package: classic-writer
-Version: 0.3.0
+Version: 0.4.0
 Architecture: all
 Maintainer: Classic Writer project <maintainer@localhost>
 Section: editors
 Priority: optional
-Depends: python3 (>= 3.8), python3-pyqt5 (>= 5.15), python3-pyqt5.qtsvg, libhunspell-1.7-0 | libhunspell-1.7-0t64, hunspell-en-us
+Depends: python3 (>= 3.8), python3-pyqt5 (>= 5.15), python3-pyqt5.qtsvg, libhunspell-1.7-0 | libhunspell-1.7-0t64, hunspell-en-us, hunspell-hi
 Description: Standalone native Qt rich text editor with a classic ribbon
  Edit paragraphs and character formatting, import and save basic DOCX and
  UTF-8 text, and print or export PDF. Uses Qt's native document model.

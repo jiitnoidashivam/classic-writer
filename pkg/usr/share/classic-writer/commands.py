@@ -117,7 +117,7 @@ class Commands:
             self.statusBar().showMessage(f'Saved {len(self.people)} letters',5000)
         except Exception as e:QMessageBox.warning(self,'Finish & Merge',str(e))
     def preview_print(self):
-        dlg=QPrintPreviewDialog(self);dlg.paintRequested.connect(self.edit.document().print_);dlg.exec_()
+        dlg=QPrintPreviewDialog(self.printer(),self);dlg.paintRequested.connect(self.edit.document().print_);dlg.exec_()
     def recent(self,path=None):
         cfg=QSettings('ClassicWriter','ClassicWriter');items=cfg.value('recent',[],type=list)
         if path is not None:
@@ -152,7 +152,8 @@ class Commands:
         for i,path in enumerate(self.recent()[:8],1):button(str(i)+'   '+Path(path).name,i,2,lambda path=path:self.load(Path(path)))
         def options():
             font,ok=QFontDialog.getFont(self.edit.document().defaultFont(),self,'Default font for new documents')
-            if ok:QSettings('ClassicWriter','ClassicWriter').setValue('defaultFont',font.family())
+            if ok:
+                cfg=QSettings('ClassicWriter','ClassicWriter');cfg.setValue('defaultFont',font.family());cfg.setValue('defaultSize',max(1,font.pointSize()))
         button('Writer Options',9,0,options);button('Exit Classic Writer',9,2,self.close);grid.setColumnStretch(2,1)
         widget_action=QWidgetAction(menu);widget_action.setDefaultWidget(holder);menu.addAction(widget_action)
         menu.exec_(self.orb.mapToGlobal(self.orb.rect().bottomLeft()))
@@ -219,7 +220,8 @@ class Commands:
         if ok:d.setModified(True);self.statusBar().showMessage('Updated '+name+' in DOCX page setup',3500)
     def page_size(self,key):
         d=self.edit.document()
-        values=['Portrait','Landscape'] if key=='Orientation' else ['A4','Letter','Legal','A5']
+        from files import PAGES
+        values=['Portrait','Landscape'] if key=='Orientation' else list(PAGES)
         choice,ok=QInputDialog.getItem(self,key,key,values,values.index(d.property(key)) if d.property(key) in values else 0,False)
         if ok:d.setProperty(key,choice);d.setModified(True);self.set_zoom(self.zoom)
     def note(self,kind):

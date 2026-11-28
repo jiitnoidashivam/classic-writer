@@ -23,7 +23,7 @@ def value(obj,key,attribute='val'):
 def xml(el):
     return E.tostring(el,encoding='utf-8',xml_declaration=True)
 
-PAGES={'A4':(11906,16838),'Letter':(12240,15840),'Legal':(12240,20160),'A5':(8391,11906)}
+PAGES={'A4':(11906,16838),'Letter':(12240,15840),'Legal':(12240,20160),'A5':(8391,11906),'A3':(16838,23811),'A6':(5953,8391),'B5 (ISO)':(9978,14173),'Tabloid':(15840,24480),'Executive':(10440,15120)}
 DOC_PROPERTIES=('marginTwips','Header','Footer','PageNumber','Orientation','Size','Title','Author','Subject','Keywords','sources')
 def copy_properties(source,target):
     for key in DOC_PROPERTIES:target.setProperty(key,source.property(key))
@@ -193,8 +193,8 @@ def write_docx(path,document):
                 write_picture(document,fmt.toImageFormat(),put(r,'drawing'),images);continue
             if fmt.verticalAlignment() in (QTextCharFormat.AlignSuperScript,QTextCharFormat.AlignSubScript):put(props,'vertAlign',val='superscript' if fmt.verticalAlignment()==QTextCharFormat.AlignSuperScript else 'subscript')
             font=fmt.font().resolve(document.defaultFont())
-            put(props,'rFonts',ascii=font.family(),hAnsi=font.family())
-            put(props,'sz',val=max(1,round(font.pointSizeF()*2)))
+            put(props,'rFonts',ascii=font.family(),hAnsi=font.family(),cs=font.family())
+            put(props,'sz',val=max(1,round(font.pointSizeF()*2)));put(props,'szCs',val=max(1,round(font.pointSizeF()*2)))
             if font.bold():put(props,'b')
             if font.italic():put(props,'i')
             if font.underline():put(props,'u',val='single')

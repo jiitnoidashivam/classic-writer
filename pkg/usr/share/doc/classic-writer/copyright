@@ -1,4 +1,4 @@
-The original Classic Writer source code, artwork and configuration in this package
+The original Classic Writer application source code, artwork and configuration in this package
 are provided under the MIT License.
 
 Copyright (c) 2026 Classic Writer contributors
@@ -21,3 +21,5 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+
+Bundled font license notices are in /usr/share/classic-writer/fonts/LICENSE-Noto and LICENSE-Liberation. Classic Remington 010 is a modified Noto Serif Devanagari font distributed under the SIL Open Font License 1.1.

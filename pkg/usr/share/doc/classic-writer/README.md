@@ -1,6 +1,18 @@
-# Classic Writer 0.3
+# Classic Writer 0.4
 
-A standalone Qt word processor for graphical Debian-family Linux systems. Install or upgrade with `sudo apt install ./classic-writer_0.3.0_all.deb`. Launch with `classic-writer`. The package uses Python, the distribution's Qt 5 bindings (Qt 5.15 or newer), Hunspell and an English dictionary. Other installed Hunspell dictionaries appear under Review → Set Language.
+A standalone Qt word processor for graphical Debian-family Linux systems. Install or upgrade with `sudo apt install ./classic-writer_0.4.0_all.deb`. Launch with `classic-writer`. The package uses Python, the distribution's Qt 5 bindings (Qt 5.15 or newer), Hunspell and an English dictionary. Other installed Hunspell dictionaries appear under Review → Set Language.
+
+## Reading and typing
+
+New documents use 14 pt by default. The document view at 100% has a 1.4× display scale. Zoom ranges from 40% to 400% and leaves the document's point sizes alone. Ctrl+Shift+period or Ctrl+Shift+comma moves through standard type sizes for the selection or subsequent typing. Writer Options saves your preferred family and size for new documents.
+
+A4 is the default. Page Layout → Size also offers A3, A5, A6, Letter, Legal, Tabloid, Executive and ISO B5. Text flows onto successive paper-sized sheets. Ctrl+Enter starts a new page. Page count can vary between different rendering engines.
+
+The typing selector is in the bottom status bar. In Hinglish mode, type namaste aap kaise ho for नमस्ते आप कैसे हो. Suggestions are offline and rule-based. Before pressing Space, Tab cycles through alternatives, including the raw Latin spelling. The local Hindi dictionary is installed as a Debian dependency. This is an independent input method and does not use Google services.
+
+The Remington typing mode converts common Kruti Dev key sequences to Unicode, including ueLrs → नमस्ते and fganh → हिंदी. For a legacy document that needs Latin-encoded keystrokes, switch to English and choose Kruti Dev 010 in the font list. When the original face is unavailable, the app displays its bundled Classic Remington 010 substitute. This original derivative of OFL-licensed Noto Serif Devanagari implements common legacy strokes and cluster shapes. Unusual ligatures and the appearance differ from the original. Unicode mode is better for copying into messaging apps.
+
+Times New Roman and Courier New use the original fonts when present, otherwise the bundled Liberation Serif and Liberation Mono. The app also registers fonts from common mounted Windows font folders. Add font… imports an existing licensed TTF/OTF into the app without administrator access. Document recipients need their own matching fonts for identical appearance.
 
 ## Ribbon
 
@@ -18,11 +30,12 @@ Home, Insert, Page Layout, References, Mailings, Review and View follow the fami
 
 ## Compatibility
 
-The DOCX filters preserve a supported subset. Imported files require a separate output filename. The screen uses a continuous sheet. Headers, footer fields, explicit page layout and notes are represented in DOCX and can render differently in Qt printing or on screen. TOCs and bibliographies are inserted as text snapshots. The citations use a basic author-year style. Table merges, nested tables, floating pictures, precise pagination, tracked changes, equations, SmartArt, charts, macros, legacy DOC and the complete Word shortcut and format set remain outside this release. Complex documents can lose unsupported content in exported copies.
+The DOCX filters preserve a supported subset. Imported files require a separate output filename. The editing surface uses paper-sized pages with visible boundaries. Headers, footer fields, explicit page layout and notes are represented in DOCX and can render differently in Qt printing or on screen. TOCs and bibliographies are inserted as text snapshots. The citations use a basic author-year style. Table merges, nested tables, floating pictures, precise pagination, tracked changes, equations, SmartArt, charts, macros, legacy DOC and the complete Word shortcut and format set remain outside this release. Complex documents can lose unsupported content in exported copies.
 
 ## Build and test
 
-Run `dpkg-deb --root-owner-group --build pkg classic-writer_0.3.0_all.deb` in this source folder. After installing dependencies, run both GUI tests:
+Run `dpkg-deb --root-owner-group --build pkg classic-writer_0.4.0_all.deb` in this source folder. After installing dependencies, run both GUI tests:
 
     QT_QPA_PLATFORM=offscreen /usr/bin/python3 -B tests/check.py
     QT_QPA_PLATFORM=offscreen /usr/bin/python3 -B tests/features.py
+    QT_QPA_PLATFORM=offscreen /usr/bin/python3 -B tests/readability.py
