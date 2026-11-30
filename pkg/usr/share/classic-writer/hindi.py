@@ -97,7 +97,56 @@ def dictionary_index():
                     if len(pool)<12 and word[0] not in pool:pool.append(word[0])
         except OSError:pass
     return index
-def candidates(raw):
-    primary=hinglish(raw)
-    extras=dictionary_index().get(sound_key(raw.lower()),[])
-    return list(dict.fromkeys([primary,*extras,raw]))
+KEYS.update({'|':'द्य','}':'द्व','Ù':'त्त्','Ùk':'त्त','ä':'क्त','à':'ह्न','á':'ह्य','³':'ङ','³+':'ङ़'})
+
+# Common ambiguous spellings and familiar names. These supplement the general
+# phonetic model and the offline dictionary supplied by the Debian dependency.
+COMMON = {
+    'panwar': ('पंवार','पँवार','पंवर','पवार','पनवार','पन्वर'),
+    'pawar': ('पवार','पँवार'),
+    'kam': ('काम','कम'), 'kamal': ('कमल','कमाल'),
+    'vikas': ('विकास','विकस'), 'vikash': ('विकाश','विकास'),
+    'shiv': ('शिव','शिव्'), 'shiva': ('शिव','शिवा'),
+    'shivam': ('शिवम','शिवम्'), 'shiksha': ('शिक्षा','शिक्शा'),
+    'bhagwan': ('भगवान','भगवन्'), 'bhagwaan': ('भगवान',),
+    'vidyalaya': ('विद्यालय',), 'vidyalay': ('विद्यालय',),
+    'vidya': ('विद्या',), 'hindi': ('हिंदी','हिन्दी'), 'hindee': ('हिन्दी','हिंदी'),
+    'pani': ('पानी','पनि'), 'kitab': ('किताब','कितब'), 'kitaab': ('किताब',),
+    'parivar': ('परिवार',), 'pariwar': ('परिवार',), 'mata': ('माता','मत'),
+    'pita': ('पिता','पीता'), 'shanti': ('शांति','शान्ति'), 'sanjay': ('संजय','सञ्जय'),
+    'ankit': ('अंकित','अन्कित'), 'ang': ('अंग','अँग'),
+    'main': ('मैं','में','मैन'), 'mein': ('में','मैं'), 'ki': ('की','कि'),
+    'hai': ('है','हैं'), 'hain': ('हैं','है'), 'kal': ('कल','काल'),
+    'aur': ('और','ओर'), 'or': ('और','ओर'), 'bindi': ('बिंदी','बिन्दी'),
+}
+def phonetic_variants(raw):
+    """Rank alternative vowel lengths, schwas and nasal consonants at token level."""
+    word=raw.lower()
+    states={0:[(0,'',False)]}
+    for pos in range(len(word)):
+        current=states.pop(pos,[])
+        if not current:continue
+        token=next((word[pos:pos+n] for n in (3,2,1) if pos+n<=len(word) and
+                    (word[pos:pos+n] in CONSONANTS or word[pos:pos+n] in VOWELS)),word[pos])
+        end=pos+len(token);pool=states.setdefault(end,[])
+        for cost,prefix,pending in current:
+            if token in VOWELS:
+                variants={'a':('a','aa'),'i':('i','ee'),'u':('u','oo')}.get(token,(token,))
+                for order,v in enumerate(variants):pool.append((cost+order,prefix+VOWELS[v][int(pending)],False))
+            else:
+                consonant=CONSONANTS.get(token,token)
+                pool.append((cost,prefix+('्' if pending else '')+consonant,True))
+                if pending:pool.append((cost+1,prefix+consonant,True))
+                if token in ('n','m') and prefix and end<len(word) and word[end] not in 'aeiou':
+                    pool.append((cost+1,prefix+'ं',False));pool.append((cost+2,prefix+'ँ',False))
+        states[end]=sorted(set(pool))[:48]
+    return [text for _,text,_ in sorted(states.get(len(word),[]))]
+@lru_cache(maxsize=2048)
+def suggestions(raw):
+    if len(raw)>64:return (hinglish(raw),raw)
+    primary=hinglish(raw);key=sound_key(raw.lower())
+    dic=dictionary_index();matches=dic.get(key,[])
+    variants=phonetic_variants(raw)
+    ranked=[*COMMON.get(raw.lower(),()),*([primary] if raw.lower() in WORDS else []),*matches,primary,*variants]
+    result=list(dict.fromkeys(ranked))
+    return tuple([w for w in result if w!=raw][:8]+[raw])

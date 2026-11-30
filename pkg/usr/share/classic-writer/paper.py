@@ -1,11 +1,12 @@
 """One paginated Qt document, with independent display magnification."""
 import math
-from PyQt5.QtCore import Qt,QSizeF,QRectF,QTimer
+from PyQt5.QtCore import Qt,QSizeF,QRectF,QTimer,pyqtSignal,QSettings
 from PyQt5.QtGui import QColor,QPainter,QTextCursor,QTextCharFormat,QTransform
 from PyQt5.QtWidgets import QTextEdit,QGraphicsScene,QGraphicsView,QFrame
-from hindi import hinglish,remington,KEYS,candidates
+from hindi import hinglish,remington,KEYS,suggestions
 
 class PaperEdit(QTextEdit):
+    choicesChanged=pyqtSignal(str,object,int)
     def __init__(self):
         super().__init__()
         self.page=QSizeF(794,1123)
@@ -15,7 +16,29 @@ class PaperEdit(QTextEdit):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setLineWrapMode(QTextEdit.FixedPixelWidth)
     def reset_composition(self):
-        self.raw='';self.start=-1;self.previous=''
+        self.raw='';self.start=-1;self.previous='';self.options=();self.choice=0
+        self.choicesChanged.emit('',(),0)
+    def ranked(self,raw):
+        choices=list(suggestions(raw));remembered=QSettings('ClassicWriter','ClassicWriter').value('hinglish/'+raw.lower())
+        if remembered in choices:choices.remove(remembered);choices.insert(0,remembered)
+        return choices
+    def choose(self,index,commit=True):
+        if not 0<=index<len(self.options):return
+        c=self.textCursor()
+        if c.hasSelection() or c.position()!=self.start+len(self.previous):self.reset_composition();return
+        c.setPosition(self.start,QTextCursor.KeepAnchor)
+        if c.selectedText()!=self.previous:self.reset_composition();return
+        text=self.options[index];c.joinPreviousEditBlock();c.insertText(text);c.endEditBlock()
+        self.setTextCursor(c);self.previous=text;self.choice=index
+        if commit:
+            QSettings('ClassicWriter','ClassicWriter').setValue('hinglish/'+self.raw.lower(),text)
+            self.reset_composition()
+        else:self.choicesChanged.emit(self.raw,self.options,index)
+    def event(self,event):
+        from PyQt5.QtCore import QEvent
+        if event.type()==QEvent.KeyPress and getattr(self,'raw','') and self.mode=='Hinglish' and event.key() in (Qt.Key_Tab,Qt.Key_Backtab):
+            self.keyPressEvent(event);return True
+        return super().event(event)
     def mousePressEvent(self,event):
         self.reset_composition();super().mousePressEvent(event)
     def focusOutEvent(self,event):
@@ -29,11 +52,15 @@ class PaperEdit(QTextEdit):
         if same:
             check=QTextCursor(c);check.setPosition(self.start,QTextCursor.KeepAnchor);same=check.selectedText()==self.previous
         if not same:self.reset_composition()
-        if event.key()==Qt.Key_Tab and same and self.mode=='Hinglish':
-            alternatives=candidates(self.raw)
-            index=(alternatives.index(self.previous)+1)%len(alternatives) if self.previous in alternatives else 0
-            replacement=alternatives[index];c.joinPreviousEditBlock();c.setPosition(self.start,QTextCursor.KeepAnchor);c.insertText(replacement);c.endEditBlock()
-            self.setTextCursor(c);self.previous=replacement;return
+        if same and self.mode=='Hinglish' and self.options:
+            if event.key() in (Qt.Key_Tab,Qt.Key_Backtab,Qt.Key_Up,Qt.Key_Down):
+                step=-1 if event.key() in (Qt.Key_Backtab,Qt.Key_Up) else 1
+                self.choose((self.choice+step)%len(self.options),False);return
+            if Qt.Key_1<=event.key()<=Qt.Key_9 and event.key()-Qt.Key_1<len(self.options):
+                self.choose(event.key()-Qt.Key_1);return
+            if event.key() in (Qt.Key_Return,Qt.Key_Enter) and self.choice:
+                self.choose(self.choice);return
+            if text==' ' and self.choice:self.choose(self.choice)
         if event.key()==Qt.Key_Backspace and same:new_raw=self.raw[:-1]
         elif len(text)==1 and ((self.mode=='Hinglish' and text.isascii() and text.isalpha()) or (self.mode=='Remington' and text in KEYS)):
             new_raw=self.raw+text
@@ -42,9 +69,11 @@ class PaperEdit(QTextEdit):
             c.joinPreviousEditBlock();c.setPosition(self.start,QTextCursor.KeepAnchor)
         else:c.beginEditBlock();self.start=c.selectionStart()
         fmt=QTextCharFormat(c.charFormat());fmt.setFontFamily('Noto Serif Devanagari')
-        result=(hinglish if self.mode=='Hinglish' else remington)(new_raw)
+        self.options=self.ranked(new_raw) if new_raw and self.mode=='Hinglish' else ()
+        self.choice=0;result=self.options[0] if self.options else remington(new_raw)
         c.insertText(result,fmt);c.endEditBlock();self.setTextCursor(c)
         self.raw=new_raw;self.previous=result
+        self.choicesChanged.emit(new_raw,self.options,0)
     def set_paper(self,width,height,margin):
         self.page=QSizeF(width,height)
         self.setFixedWidth(width)

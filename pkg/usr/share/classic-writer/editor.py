@@ -53,6 +53,14 @@ class Editor(Commands,QMainWindow):
         self.tabs.currentChanged.connect(self.ribbon.setCurrentIndex)
         self.ruler=Ruler();self.ruler.setFixedSize(794,18)
         self.edit=PaperEdit();self.edit.setObjectName('sheet');self.edit.setAcceptRichText(False)
+        self.choice_bar=QWidget();self.choice_bar.setStyleSheet('background:#f4f8ff');layout.addWidget(self.choice_bar)
+        strip=QHBoxLayout(self.choice_bar);strip.setContentsMargins(8,2,8,2)
+        self.choice_label=QLabel();strip.addWidget(self.choice_label);self.choice_buttons=[]
+        for index in range(9):
+            button=QToolButton();button.setFocusPolicy(Qt.NoFocus);button.setCheckable(True)
+            button.clicked.connect(lambda checked=False,index=index:self.edit.choose(index))
+            strip.addWidget(button);self.choice_buttons.append(button)
+        strip.addStretch();self.choice_bar.hide();self.edit.choicesChanged.connect(self.show_choices)
         self.scroll=PaperView(self.edit,self.ruler);layout.addWidget(self.scroll,1)
         self.edit.cursorPositionChanged.connect(self.cursor_changed)
         self.actions={};self.filemenu=QMenu(self)
@@ -182,7 +190,7 @@ class Editor(Commands,QMainWindow):
             act('Activate '+self.tabs.tabText(idx),lambda idx=idx:self.tabs.setCurrentIndex(idx),'Alt+'+key)
         act('Line Break',lambda:self.edit.textCursor().insertText('\u2028'),'Shift+Return')
         self.stat=QLabel();self.statusBar().addWidget(self.stat,1);self.statusBar().messageChanged.connect(lambda msg:self.stat.setVisible(not msg));self.pct=QLabel();self.statusBar().addPermanentWidget(self.pct)
-        self.input_mode=QComboBox();self.input_mode.setAccessibleName('Typing mode');self.input_mode.setToolTip('Hinglish: type a word, then press Tab for alternatives. Space continues typing.');self.input_mode.addItems(['English','Hinglish → हिंदी','Remington → हिंदी']);self.statusBar().addPermanentWidget(self.input_mode)
+        self.input_mode=QComboBox();self.input_mode.setAccessibleName('Typing mode');self.input_mode.setToolTip('Hinglish: click a spelling or press its number. Tab cycles. Space accepts the highlighted word.');self.input_mode.addItems(['English','Hinglish → हिंदी','Remington → हिंदी']);self.statusBar().addPermanentWidget(self.input_mode)
         self.input_mode.currentIndexChanged.connect(self.switch_input)
         add=QPushButton('Add font…');add.setToolTip('Load a font for Classic Writer only');add.clicked.connect(lambda:import_font(self));self.statusBar().addPermanentWidget(add)
         self.slider=QSlider(Qt.Horizontal);self.slider.setRange(40,400);self.slider.setValue(100);self.slider.setFixedWidth(108);self.slider.valueChanged.connect(self.set_zoom);self.statusBar().addPermanentWidget(self.slider)
@@ -217,6 +225,14 @@ class Editor(Commands,QMainWindow):
         else:
             val,ok=QInputDialog.getInt(self,'Paragraph','Increase indent by (pixels)' if key=='indent' else 'Space after (pixels)',12,-50 if key=='indent' else 0,100)
             if ok:self.block_change(key,val)
+    def show_choices(self,raw,options,selected):
+        self.choice_bar.setVisible(bool(options))
+        if not options:return
+        self.choice_label.setText(raw[:24]+'  →')
+        for i,button in enumerate(self.choice_buttons):
+            button.setVisible(i<len(options))
+            if i<len(options):
+                button.setText(f'{i+1}  {options[i]}');button.setChecked(i==selected)
     def populate_fonts(self):
         self.fonts.clear()
         favorites=['Times New Roman','Courier New','Kruti Dev 010','Classic Remington 010','Noto Serif Devanagari','Liberation Serif','Liberation Mono']

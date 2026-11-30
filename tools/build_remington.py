@@ -23,7 +23,7 @@ font=QFont('Noto Serif Devanagari');font.setPixelSize(face['head'].unitsPerEm);f
 cmap=face.getBestCmap().copy();glyphs=face['glyf'];metrics=face['hmtx'];order=face.getGlyphOrder()[:]
 family='Classic Remington 010'
 for entry in face['name'].names:
-    text={1:family,2:'Regular',3:'ClassicRemington010-Regular-1.0',4:family,6:'ClassicRemington010-Regular',16:family,17:'Regular'}.get(entry.nameID)
+    text={1:family,2:'Regular',3:'ClassicRemington010-Regular-1.1',4:family,6:'ClassicRemington010-Regular',16:family,17:'Regular'}.get(entry.nameID)
     if text:entry.string=text.encode(entry.getEncoding())
 for table in ('GSUB','GPOS','GDEF','DSIG'):
     if table in face:del face[table]
@@ -33,7 +33,7 @@ def synth(key):
     if len(text)==1 and ord(text) in cmap:
         component=cmap[ord(text)];pen.addComponent(component,(1,0,0,1,0,0));width=metrics[component][0]
     else:
-        lay=QTextLayout(text,font);lay.beginLayout();line=lay.createLine();line.setLineWidth(1e6);lay.endLayout();width=round(line.naturalTextWidth())
+        lay=QTextLayout(text,font);lay.beginLayout();line=lay.createLine();line.setLineWidth(1e6);lay.endLayout();width=round(line.horizontalAdvance())
         for run in lay.glyphRuns():
             for gid,pos in zip(run.glyphIndexes(),run.positions()):
                 if gid<len(initial):pen.addComponent(initial[gid],(1,0,0,1,round(pos.x()),round(line.ascent()-pos.y())))
