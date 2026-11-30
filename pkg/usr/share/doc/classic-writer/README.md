@@ -1,6 +1,8 @@
-# Classic Writer 0.5
+# Classic Writer 0.6
 
-A standalone Qt word processor for graphical Debian-family Linux systems. Install or upgrade with `sudo apt install ./classic-writer_0.5.0_all.deb`. Launch with `classic-writer`. The package uses Python, the distribution's Qt 5 bindings (Qt 5.15 or newer), Hunspell and an English dictionary. Other installed Hunspell dictionaries appear under Review → Set Language.
+A standalone Qt word processor for graphical Debian-family Linux systems. Install or upgrade with `sudo apt install ./classic-writer_0.6.0_all.deb`. Launch with `classic-writer`. The package uses Python, the distribution's Qt 5 bindings (Qt 5.15 or newer), Hunspell and an English dictionary. Other installed Hunspell dictionaries appear under Review → Set Language.
+
+Press **F1** while editing to read the keyboard reference. The same guide is included at `pkg/usr/share/classic-writer/SHORTCUTS.md` in the source archive.
 
 ## Reading and typing
 
@@ -34,7 +36,7 @@ The DOCX filters preserve a supported subset. Imported files require a separate 
 
 ## Build and test
 
-Run `dpkg-deb --root-owner-group --build pkg classic-writer_0.5.0_all.deb` in this source folder. After installing dependencies, run both GUI tests:
+Run `dpkg-deb --root-owner-group --build pkg classic-writer_0.6.0_all.deb` in this source folder. After installing dependencies, run both GUI tests:
 
     QT_QPA_PLATFORM=offscreen /usr/bin/python3 -B tests/check.py
     QT_QPA_PLATFORM=offscreen /usr/bin/python3 -B tests/features.py

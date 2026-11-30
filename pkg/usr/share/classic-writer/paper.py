@@ -10,7 +10,7 @@ class PaperEdit(QTextEdit):
     def __init__(self):
         super().__init__()
         self.page=QSizeF(794,1123)
-        self.mode='English';self.reset_composition()
+        self.typing_family=None;self.mode='English';self.reset_composition()
         self.setFrameShape(QFrame.NoFrame)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -41,11 +41,18 @@ class PaperEdit(QTextEdit):
         return super().event(event)
     def mousePressEvent(self,event):
         self.reset_composition();super().mousePressEvent(event)
+    def keep_typing_family(self):
+        if self.typing_family and self.mode=='English' and not self.textCursor().hasSelection() and self.currentFont().family()!=self.typing_family:
+            fmt=QTextCharFormat();fmt.setFontFamily(self.typing_family);self.mergeCurrentCharFormat(fmt)
+    def mouseReleaseEvent(self,event):
+        super().mouseReleaseEvent(event)
+        self.keep_typing_family()
     def focusOutEvent(self,event):
         self.reset_composition();super().focusOutEvent(event)
     def keyPressEvent(self,event):
         text=event.text();c=self.textCursor()
         shortcut=event.modifiers() & (Qt.ControlModifier|Qt.AltModifier|Qt.MetaModifier)
+        if not self.isReadOnly() and not shortcut and text and text.isprintable():self.keep_typing_family()
         if self.isReadOnly() or shortcut or self.mode=='English':
             self.reset_composition();super().keyPressEvent(event);return
         same=bool(self.raw) and not c.hasSelection() and c.position()==self.start+len(self.previous)

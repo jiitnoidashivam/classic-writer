@@ -114,6 +114,8 @@ def read_paragraph(p,cursor,z,rels,comments,numbers,links,notes,number_lists):
             if val and val.isdigit():setter(int(val)/15)
         val=value(pp,'ind','left')
         if val and val.isdigit():bf.setLeftMargin(int(val)/15)
+        hanging=value(pp,'ind','hanging')
+        if hanging and hanging.isdigit():bf.setTextIndent(-int(hanging)/15)
         line=value(pp,'spacing','line')
         if line and line.isdigit():bf.setLineHeight(int(line)*100/240,QTextBlockFormat.ProportionalHeight)
         cursor.setBlockFormat(bf)
@@ -147,6 +149,9 @@ def read_paragraph(p,cursor,z,rels,comments,numbers,links,notes,number_lists):
                 from objects import tag
                 url=links.get(parent.get(tag('r:id')))
                 if url:fmt.setAnchor(True);fmt.setAnchorHref(url);fmt.setFontUnderline(True)
+            if rp is not None:
+                if rp.find(w('smallCaps')) is not None:fmt.setFontCapitalization(QFont.SmallCaps)
+                elif rp.find(w('caps')) is not None:fmt.setFontCapitalization(QFont.AllUppercase)
             vert=value(rp,'vertAlign')
             if vert in ('superscript','subscript'):fmt.setVerticalAlignment(QTextCharFormat.AlignSuperScript if vert=='superscript' else QTextCharFormat.AlignSubScript)
             for n in r:
@@ -169,7 +174,7 @@ def write_docx(path,document):
         if bf.pageBreakPolicy() & QTextFormat.PageBreak_AlwaysBefore:put(pp,'pageBreakBefore')
         spacing={'before':round(bf.topMargin()*15),'after':round(bf.bottomMargin()*15)}
         if bf.lineHeightType()==QTextBlockFormat.ProportionalHeight:spacing.update(line=round(bf.lineHeight()*2.4),lineRule='auto')
-        put(pp,'spacing',**spacing);put(pp,'ind',left=round(bf.leftMargin()*15))
+        put(pp,'spacing',**spacing);put(pp,'ind',left=round(bf.leftMargin()*15),hanging=max(0,round(-bf.textIndent()*15)))
         listing=block.textList()
         if listing:
             token=listing.objectIndex();numid=lists.setdefault(token,(len(lists)+1,listing.format().style()))[0]
@@ -195,6 +200,8 @@ def write_docx(path,document):
             font=fmt.font().resolve(document.defaultFont())
             put(props,'rFonts',ascii=font.family(),hAnsi=font.family(),cs=font.family())
             put(props,'sz',val=max(1,round(font.pointSizeF()*2)));put(props,'szCs',val=max(1,round(font.pointSizeF()*2)))
+            if font.capitalization()==QFont.SmallCaps:put(props,'smallCaps')
+            if font.capitalization()==QFont.AllUppercase:put(props,'caps')
             if font.bold():put(props,'b')
             if font.italic():put(props,'i')
             if font.underline():put(props,'u',val='single')

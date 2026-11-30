@@ -37,5 +37,5 @@ def import_font(window):
         folder=font_directory();folder.mkdir(parents=True,exist_ok=True)
         target=folder/(hashlib.sha256(source.read_bytes()).hexdigest()+source.suffix.lower())
         if not target.exists():shutil.copyfile(source,target)
-        window.populate_fonts();window.input_mode.setCurrentIndex(0);window.format('family',families[0]);window.fonts.setCurrentText(families[0])
+        window.populate_fonts();window.input_mode.setCurrentIndex(0);window.pick_family(families[0]);window.fonts.setCurrentText(families[0])
     except (OSError,ValueError) as e:QMessageBox.warning(window,'Add font',str(e))

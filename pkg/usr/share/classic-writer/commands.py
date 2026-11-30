@@ -280,6 +280,7 @@ class Commands:
             dlg=QDialog(self);dlg.setWindowTitle('Compare document text');v=QVBoxLayout(dlg);view=QTextBrowser();view.setPlainText('\n'.join(lines) or 'Document text is identical.');v.addWidget(view);dlg.resize(680,480);dlg.exec_()
         except Exception as e:QMessageBox.warning(self,'Compare',str(e))
     def clipboard_clear(self):
+        self.edit.typing_family=None
         self.edit.textCursor().setCharFormat(QTextCharFormat());self.edit.setCurrentCharFormat(QTextCharFormat())
     def current_image(self):
         c=self.edit.textCursor()

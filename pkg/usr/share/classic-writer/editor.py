@@ -10,6 +10,7 @@ from paper import PaperEdit, PaperView
 from typefaces import load_fonts,import_font
 from PyQt5.QtGui import QFontDatabase
 from commands import Commands
+from keyboard import Keyboard
 from files import read_docx,save,copy_properties,PAGES
 from art import FIGURES, icon as draw_icon
 
@@ -194,7 +195,8 @@ class Editor(Commands,QMainWindow):
         self.input_mode.currentIndexChanged.connect(self.switch_input)
         add=QPushButton('Add font…');add.setToolTip('Load a font for Classic Writer only');add.clicked.connect(lambda:import_font(self));self.statusBar().addPermanentWidget(add)
         self.slider=QSlider(Qt.Horizontal);self.slider.setRange(40,400);self.slider.setValue(100);self.slider.setFixedWidth(108);self.slider.valueChanged.connect(self.set_zoom);self.statusBar().addPermanentWidget(self.slider)
-        self.setStyleSheet(STYLE);self.install_doc(self.blank());self.tabs.setCurrentIndex(0)
+        self.setStyleSheet(STYLE);self.install_doc(self.blank());self.tabs.setCurrentIndex(0);self.keyboard=Keyboard(self)
+        self.edit.currentCharFormatChanged.connect(lambda _:self.cursor_changed())
     def paint_format(self):
         c=self.edit.textCursor()
         if getattr(self,'brush_format',None) is None:
@@ -239,6 +241,7 @@ class Editor(Commands,QMainWindow):
         families=QFontDatabase().families();self.fonts.addItems(favorites+[f for f in families if f not in favorites])
     def pick_family(self,family):
         if self.input_mode.currentIndex():self.input_mode.setCurrentIndex(0)
+        self.edit.typing_family=family
         self.format('family',family)
         substitute={'Kruti Dev 010':'Classic Remington 010','Times New Roman':'Liberation Serif','Courier New':'Liberation Mono'}.get(family)
         if substitute and family not in QFontDatabase().families():
@@ -261,13 +264,14 @@ class Editor(Commands,QMainWindow):
     def blank(self):
         doc=QTextDocument();doc.setDefaultFont(QFont(QSettings('ClassicWriter','ClassicWriter').value('defaultFont','Liberation Serif'),QSettings('ClassicWriter','ClassicWriter').value('defaultSize',14,type=int)));return doc
     def install_doc(self,doc):
-        self.people=[];self.record=0;self.brush_format=None
+        self.people=[];self.record=0;self.brush_format=None;self.edit.typing_family=None
         doc.setParent(self.edit);old=self.edit.document();self.edit.setDocument(doc)
         if not sip.isdeleted(old) and old.parent() is self.edit:old.deleteLater()
         self.edit.reset_composition()
         self.margin=(doc.property('marginTwips') or 1440)/15;self.zoom=100;doc.setModified(False)
         doc.contentsChanged.connect(self.status);doc.modificationChanged.connect(self.status)
         doc.documentLayout().documentSizeChanged.connect(self.edit.fit_pages)
+        if hasattr(self,'keyboard'):self.keyboard.reset_document()
         self.set_zoom(100);doc.setModified(False);self.base_font=QFont(doc.defaultFont());self.status();self.cursor_changed();self.edit.setFocus()
     def set_zoom(self,value):
         value=max(40,min(400,value));self.zoom=value
@@ -326,6 +330,7 @@ class Editor(Commands,QMainWindow):
         if ok:self.edit.insertPlainText(s)
     def find(self):
         s,ok=QInputDialog.getText(self,'Find','Find text')
+        if ok and s:self.last_search=s
         if ok and s and not self.edit.find(s):
             c=self.edit.document().find(s)
             if c.isNull():QMessageBox.information(self,'Find','No match.')
@@ -390,7 +395,10 @@ class Editor(Commands,QMainWindow):
         if name:
             p=self.printer();p.setOutputFormat(QPrinter.PdfFormat);p.setOutputFileName(name if name.lower().endswith('.pdf') else name+'.pdf');self.edit.document().print_(p)
     def closeEvent(self,event):
-        event.accept() if self.discard() else event.ignore()
+        if self.discard():
+            QApplication.instance().removeEventFilter(self.keyboard)
+            event.accept()
+        else:event.ignore()
 
 def main():
     app=QApplication(sys.argv);app.setStyle('Fusion');app.setApplicationName('Classic Writer')
