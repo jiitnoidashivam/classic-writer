@@ -1,6 +1,6 @@
-# Classic Writer 0.7
+# Classic Writer 0.8
 
-A standalone Qt word processor for graphical Debian-family Linux systems. Install or upgrade with `sudo apt install ./classic-writer_0.7.0-1_all.deb`. Launch with `classic-writer`. The package uses Python, the distribution's Qt 5 bindings (Qt 5.15 or newer), Hunspell and an English dictionary. Other installed Hunspell dictionaries appear under Review → Set Language.
+A standalone Qt word processor for graphical Debian-family Linux systems. Install or upgrade with `sudo apt install ./classic-writer_0.8.0-1_all.deb`. Launch with `classic-writer`. The package uses Python, the distribution's Qt 5 bindings (Qt 5.15 or newer), Hunspell and an English dictionary. Other installed Hunspell dictionaries appear under Review → Set Language.
 
 Press **F1** while editing to read the keyboard reference. The same guide is included at `pkg/usr/share/classic-writer/SHORTCUTS.md` in the source archive.
 
@@ -32,11 +32,11 @@ Home, Insert, Page Layout, References, Mailings, Review and View follow the fami
 
 ## Compatibility
 
-The DOCX filters preserve a supported subset. Imported files require a separate output filename. The editing surface uses paper-sized pages with visible boundaries. Headers, footer fields, explicit page layout and notes are represented in DOCX and can render differently in Qt printing or on screen. TOCs and bibliographies are inserted as text snapshots. Citation styles are simplified. Table merges, nested tables, floating pictures, precise pagination, tracked changes, editable equations, SmartArt, editable charts, macros, legacy DOC and the complete Word shortcut and format set remain outside this release. Complex documents can lose unsupported content in exported copies.
+The DOCX filters preserve a supported subset. Imported files require a separate output filename. The editing surface uses paper-sized pages with visible boundaries. Headers, footer fields, explicit page layout and notes are represented in DOCX and can render differently in Qt printing or on screen. TOCs and bibliographies are inserted as text snapshots. Citation styles are simplified. Table merges, nested tables, floating pictures, precise pagination, tracked changes, editable equations, SmartArt, editable charts, macros, fully formatted legacy DOC and the complete Word shortcut and format set remain outside this release. Complex documents can lose unsupported content in exported copies.
 
 ## Build and test
 
-Run `dpkg-deb --root-owner-group --build pkg classic-writer_0.7.0-1_all.deb` in this source folder. After installing dependencies, run the GUI tests:
+Run `dpkg-deb --root-owner-group --build pkg classic-writer_0.8.0-1_all.deb` in this source folder. After installing dependencies, run the GUI tests:
 
     QT_QPA_PLATFORM=offscreen /usr/bin/python3 -B tests/check.py
     QT_QPA_PLATFORM=offscreen /usr/bin/python3 -B tests/features.py
@@ -46,13 +46,13 @@ Bundled font update: corrected glyph advance widths for composed syllables and a
 
 ## Ribbon in 0.7
 
-See Ribbon-coverage.md for available commands and limitations. Keep the ribbon directory beside editor.py and install qt5-image-formats-plugins for WebP. The ribbon and dialog icons use supplied Word screenshots and is excluded from the MIT license. Run all seven test scripts with the following command.
+See Ribbon-coverage.md for available commands and limitations. Keep the ribbon directory beside editor.py and install qt5-image-formats-plugins for WebP. The ribbon and dialog icons use supplied Word screenshots and are excluded from the MIT license. Run all eight test scripts with the following command.
 
     for test in tests/*.py; do QT_QPA_PLATFORM=offscreen /usr/bin/python3 -B "$test" || exit 1; done
 
 ## Office menu and printing in 0.7
 
-This release builds on the Linux 0.6.1 editor. The Debian version is 0.7.0-1. Run `bash install.sh` from the extracted source directory for a local package build and install. Run it as your normal user. It uses sudo only for apt. Tests require poppler-utils for pdfinfo and pdftotext.
+This release builds on the Linux 0.7 editor. The Debian version is 0.8.0-1. Run `bash install.sh` from the extracted source directory for a local package build and install. Run it as your normal user. It uses sudo only for apt. Tests require poppler-utils for pdfinfo and pdftotext.
 
 - Click the round button or press Alt, F. Click the arrow beside Print to open the submenu or click the label to open Print directly. Quick Print submits to your default system printer. Pin up to 17 recent entries. Send opens a local mail draft with a saved attachment. Publish offers local copies and PDF export. Close starts an empty document. Exit Word requests closure of all editor windows.
 - Word Options starts on Display. Use Popular for default font settings and Trust Center for local history. Tab characters and spaces share a Qt setting. Hiding white space reduces the boundary line between pages. Unimplemented features appear disabled.
@@ -61,3 +61,23 @@ This release builds on the Linux 0.6.1 editor. The Debian version is 0.7.0-1. Ru
 - Manual duplex submits front sides first. For one copy, wait for them to finish, reload the paper in the orientation specified by your printer, then choose which front sheet feeds first. Test with two sheets before printing a long document. Cancel at this stage skips the backs. A submitted print job must be cancelled in the system queue.
 - Selection printing repaginates selected content. Ranges accept page numbers and commas, including descending ranges, not section codes. PDF output uses all standard Qt paper presets. The preview shows document pages before multiple-page imposition. Page borders, line numbers and watermark remain display-only. The background option controls solid page color. No separate background-image tool is included.
 - Test coverage includes offscreen Qt dialogs and generated PDFs. Device discovery and physical output require testing against your own printer.
+
+## Opening and converting files in 0.8
+
+Press Ctrl+O, select the file and wait for the conversion window to close. Check the status bar for import notes. Edit normally. Ctrl+S opens a Save dialog suggesting a new .docx file beside your original. Save a copy with a new name if a DOCX already exists. Only TXT opens in place. For TXT conversion use Save As → Word Document. The import runs locally in a separate process. Temporary files are removed when the import ends.
+
+| Input | What to expect |
+| --- | --- |
+| PDF with text | Editable text, basic fonts, colors, inline pictures, detected rectangular tables and manual page breaks |
+| Scanned PDF | Tesseract attempts OCR on pages without text that appear to be scans. Check all names, Hindi vowel marks and numbers. A scan may remain an image if OCR cannot read it. |
+| ODT | Paragraphs, basic emphasis, tables and common embedded images |
+| RTF and Markdown | Pandoc converts supported formatting through sanitized HTML |
+| HTML and HTM | Basic formatting and tables, with embedded data images. Linked files and remote images are skipped. |
+| CSV and TSV | UTF-8 data in an editable table. Maximum 100 columns and 50,000 cells. |
+| PNG, JPEG, BMP and WebP | An inserted picture in a new document |
+| DOC | Plain text using optional Antiword. Encrypted or incompatible files may fail. |
+| DOCX and UTF-8 TXT | Existing editor support |
+
+PDF conversion reconstructs a reading order. Compare with the original before sharing. Rotated text, tight columns, equations, vector graphics, background layers, mixed paper sizes, irregular grids and merged cells can shift or disappear. OCR on full-page scans prioritizes recognized words over background artwork. Each recognized table is a Word table, with no live spreadsheet formulas. Conversion inputs are limited to 160 MB. No password prompt is available for locked PDFs.
+
+The Debian package installs Poppler, Pillow, Pandoc and Tesseract with English. For Hindi recognition and old Word files, install the recommended packages with `sudo apt install tesseract-ocr-hin antiword`. Source tests additionally use python3-reportlab and fonts-dejavu-core.

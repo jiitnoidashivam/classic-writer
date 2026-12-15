@@ -1,4 +1,4 @@
-# Classic Writer 0.7 ribbon coverage
+# Classic Writer 0.8 ribbon coverage
 
 144 of 184 distinct ribbon button names have a connected command. This inventory counts a repeated command once. It excludes the application menu, quick access bar, context tabs and input fields. A connected command may provide only part of the corresponding Word feature. Some require a selection, data or another open window.
 
@@ -13,7 +13,7 @@ The seven ribbon tabs use the supplied Word 2007 images as button artwork. Each 
 - Mailings supports CSV letters, basic field templates and record navigation. Recipient edits apply in memory.
 - Review supports dictionary spelling only. The Reviewing Pane lists comments. Compare is a text comparison.
 - View provides independent document copies in New Window. Split shares a document. Side by Side uses another open window. Synchronous scrolling links scrollbar positions. Gridlines are a screen aid.
-- The DOCX reader and writer cover a subset of the format. Keep original files and verify copies before relying on them. Legacy .doc and VBA are unsupported.
+- The DOCX reader and writer cover a subset of the format. Keep original files and verify copies before relying on them. Legacy .doc import is plain text via Antiword. VBA is unsupported.
 
 ## Home
 

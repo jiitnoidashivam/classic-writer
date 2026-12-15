@@ -95,7 +95,15 @@ def read_docx(path,document):
                 cells=[row.findall(w('tc')) for row in rows]
                 if not cells or not cells[0] or any(len(row)!=len(cells[0]) for row in cells) or item.find('.//'+w('gridSpan')) is not None or item.find('.//'+w('vMerge')) is not None:
                     raise ValueError('Merged or irregular tables are not supported.')
-                table=cursor.insertTable(len(cells),len(cells[0]),table_format())
+                fmt=table_format()
+                edges=item.find(w('tblPr')+'/'+w('tblBorders'))
+                if edges is not None and len(edges) and all(el.get(w('val')) in ('none','nil') for el in edges):fmt.setBorder(0)
+                widths=[int(v.get(w('w'),'0')) if v.get(w('w'),'0').isdigit() else 0 for v in item.findall(w('tblGrid')+'/'+w('gridCol'))]
+                if widths and 0<sum(widths)<100000:fmt.setProperty(QTextFormat.UserProperty+710,sum(widths))
+                if len(widths)==len(cells[0]) and min(widths)>0:
+                    from PyQt5.QtGui import QTextLength
+                    fmt.setColumnWidthConstraints([QTextLength(QTextLength.PercentageLength,100*v/sum(widths)) for v in widths])
+                table=cursor.insertTable(len(cells),len(cells[0]),fmt)
                 for i,row in enumerate(cells):
                     for j,cell in enumerate(row):
                         if cell.find(w('tbl')) is not None:raise ValueError('Nested tables are not supported.')
@@ -229,16 +237,24 @@ def write_docx(path,document):
     while not it.atEnd():
         frame=it.currentFrame();block=it.currentBlock()
         if isinstance(frame,QTextTable):
-            tbl=put(body,'tbl');pr=put(tbl,'tblPr');borders=put(pr,'tblBorders')
-            for side in ('top','left','bottom','right','insideH','insideV'):put(borders,side,val='single',sz=4,color='999999')
+            tbl=put(body,'tbl');pr=put(tbl,'tblPr')
+            table_width=frame.format().property(QTextFormat.UserProperty+710) or 9000
+            put(pr,'tblW',w=table_width,type='dxa')
+            borders=put(pr,'tblBorders')
+            for side in ('top','left','bottom','right','insideH','insideV'):put(borders,side,val='single' if frame.format().border()>0 else 'nil',sz=4,color='999999')
             grid=put(tbl,'tblGrid')
-            for j in range(frame.columns()):put(grid,'gridCol',w=9000//frame.columns())
+            limits=frame.format().columnWidthConstraints()
+            widths=[v.rawValue() for v in limits]
+            if len(widths)!=frame.columns() or min(widths)<=0:widths=[1]*frame.columns()
+            for weight in widths:put(grid,'gridCol',w=round(table_width*weight/sum(widths)))
             for i in range(frame.rows()):
                 row=put(tbl,'tr')
                 for j in range(frame.columns()):
                     cell=frame.cellAt(i,j);tc=put(row,'tc');b=cell.firstCursorPosition().block()
                     color=cell.format().background()
-                    if color.style()!=Qt.NoBrush:put(put(tc,'tcPr'),'shd',val='clear',fill=color.color().name()[1:])
+                    props=put(tc,'tcPr')
+                    put(props,'tcW',w=round(table_width*widths[j]/sum(widths)),type='dxa')
+                    if color.style()!=Qt.NoBrush:put(props,'shd',val='clear',fill=color.color().name()[1:])
                     while b.isValid() and b.position()<=cell.lastCursorPosition().position():
                         paragraph(tc,b);b=b.next()
         elif block.isValid():paragraph(body,block)

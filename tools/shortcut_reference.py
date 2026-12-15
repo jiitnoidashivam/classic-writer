@@ -31,7 +31,7 @@ groups['Page, ribbon and Hindi input'].extend([
     ('1 through 9', 'Accept the corresponding visible Hinglish suggestion'),
     ('Space', 'Commit the active Hinglish spelling and insert a space'),
 ])
-parts = ['# Classic Writer 0.7 keyboard shortcuts',
+parts = ['# Classic Writer 0.8 keyboard shortcuts',
          'Click the page before using document shortcuts. **Ctrl+Shift+>** and **Ctrl+Shift+<** change the selection or the size of the next text you type. On a keyboard with > and < on the period and comma keys, hold Ctrl and Shift and press period or comma. From 14 pt, the next larger preset is 16 pt.',
          'A plus sign means hold the keys together. In the ribbon sequences, release Alt before the letter. “Num” means the numeric keypad. Linux desktop shortcuts can take precedence over application shortcuts.']
 for section, rows in groups.items():

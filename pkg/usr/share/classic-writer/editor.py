@@ -10,7 +10,7 @@ from paper import PaperEdit, PaperView
 from typefaces import load_fonts,import_font
 from PyQt5.QtGui import QFontDatabase
 from commands import Commands
-import office, printing
+import office, printing, import_dialog
 from keyboard import Keyboard
 from ribbon_ui import Ribbon, Tabs, QuickBar, OfficeButton
 from files import read_docx,save,copy_properties,PAGES
@@ -353,32 +353,38 @@ class Editor(Commands,QMainWindow):
     def new(self):
         if self.discard():self.path=self.source=None;self.install_doc(self.blank())
     def open_dialog(self):
-        path,_=QFileDialog.getOpenFileName(self,'Open document','','Documents (*.docx *.txt)')
+        path,_=QFileDialog.getOpenFileName(self,'Open document','',import_dialog.FILTERS)
         if path:self.load(Path(path))
     def load(self,path):
         if not self.discard():return False
-        doc=self.blank()
+        doc=self.blank();notes=[]
         try:
             if path.suffix.lower()=='.docx':read_docx(path,doc)
             elif path.suffix.lower()=='.txt':doc.setPlainText(path.read_text(encoding='utf-8-sig'))
-            else:raise ValueError('Supported formats are DOCX and UTF-8 text.')
+            else:
+                notes=import_dialog.import_file(self,path,doc)
+                if notes is None:return False
         except Exception as e:QMessageBox.warning(self,'Could not open document',str(e));return False
-        self.source=path if path.suffix.lower()=='.docx' else None;self.path=None if self.source else path
+        self.source=path if path.suffix.lower()!='.txt' else None;self.path=None if self.source else path
         self.install_doc(doc);self.recent(path)
-        if self.source:self.statusBar().showMessage('DOCX imported. Save creates a separate copy.',10000)
+        if self.source:
+            self.statusBar().showMessage(' '.join(notes+[path.suffix[1:].upper()+' imported. Review the layout. Ctrl+S saves a DOCX copy.']),30000)
         return True
     def save(self,choose=False,extension=None):
         dest=self.path
         if choose or not dest:
-            suggested=dest or (self.source.with_name(self.source.stem+' - edited.docx') if self.source else Path('Document1.docx'))
+            suggested=dest or (self.source.with_name(self.source.stem+(' - edited.docx' if self.source.suffix.lower()=='.docx' else '.docx')) if self.source else Path('Document1.docx'))
             if not self.source and not dest:suggested=Path(office.settings().value('folder',''))/suggested
             if extension:suggested=suggested.with_suffix('.'+extension)
             filters='Text (*.txt);;Word document (*.docx)' if suggested.suffix.lower()=='.txt' else 'Word document (*.docx);;Text (*.txt)'
             name,flt=QFileDialog.getSaveFileName(self,'Save document',str(suggested),filters)
             if not name:return False
-            dest=Path(name);dest=dest if dest.suffix else dest.with_suffix('.txt' if '*.txt' in flt else '.docx')
+            dest=Path(name)
+            if not dest.suffix:
+                dest=dest.with_suffix('.txt' if '*.txt' in flt else '.docx')
+                if dest.exists() and QMessageBox.question(self,'Replace file?',str(dest)+' already exists. Replace it?',QMessageBox.Yes|QMessageBox.Cancel,QMessageBox.Cancel)!=QMessageBox.Yes:return False
         if self.source and self.source.resolve()==dest.resolve():
-            QMessageBox.warning(self,'Choose a different file','This editor imports a subset of DOCX. Choose a new name to preserve the original.');return False
+            QMessageBox.warning(self,'Choose a different file','Choose a new name to preserve the original.');return False
         try:
             copy=self.edit.document().clone();copy.setDefaultFont(self.base_font);copy_properties(self.edit.document(),copy);save(dest,copy)
         except Exception as e:QMessageBox.warning(self,'Save failed',str(e));return False

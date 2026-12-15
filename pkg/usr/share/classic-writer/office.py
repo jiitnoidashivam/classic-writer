@@ -176,7 +176,7 @@ class Options(QDialog):
         row.addWidget(side);self.stack=QStackedWidget();row.addWidget(self.stack,1)
         self.nav=[]
         names=['Popular','Display','Proofing','Save','Advanced','Customize','Trust Center','Resources']
-        descriptions=['Personalize your copy of Classic Writer.','Change how document content is displayed on the screen and when printed.','Change how spelling is checked.','Customize how documents are saved.','Advanced editing options.','Customize the Quick Access Toolbar.','Privacy and document security.','Classic Writer 0.7']
+        descriptions=['Personalize your copy of Classic Writer.','Change how document content is displayed on the screen and when printed.','Change how spelling is checked.','Customize how documents are saved.','Advanced editing options.','Customize the Quick Access Toolbar.','Privacy and document security.','Classic Writer 0.8']
         for i,name in enumerate(names):
             b=QPushButton(name);nav.addWidget(b);self.nav.append(b);b.setFixedHeight(31);b.setCheckable(True);b.setAutoExclusive(True);b.setAutoDefault(False)
             b.clicked.connect(lambda _,n=i:self.stack.setCurrentIndex(n))
@@ -237,7 +237,7 @@ class Options(QDialog):
                 check('Clear recent documents and pins when I click OK','clearHistory')
                 col.addWidget(QLabel('Classic Writer does not execute embedded VBA macros.'))
             else:
-                group('About');col.addWidget(QLabel('Classic Writer 0.7 for Linux\nIndependent Qt document editor.'))
+                group('About');col.addWidget(QLabel('Classic Writer 0.8 for Linux\nIndependent Qt document editor.'))
                 helpbutton=QPushButton('Keyboard shortcuts');helpbutton.clicked.connect(w.keyboard.help);col.addWidget(helpbutton)
             col.addStretch()
         nav.addStretch();self.nav[index].click()
