@@ -117,46 +117,15 @@ class Commands:
             self.statusBar().showMessage(f'Saved {len(self.people)} letters',5000)
         except Exception as e:QMessageBox.warning(self,'Finish & Merge',str(e))
     def preview_print(self):
-        dlg=QPrintPreviewDialog(self.printer(),self);dlg.paintRequested.connect(self.edit.document().print_);dlg.exec_()
+        from printing import preview
+        preview(self)
     def recent(self,path=None):
-        cfg=QSettings('ClassicWriter','ClassicWriter');items=cfg.value('recent',[],type=list)
-        if path is not None:
-            name=str(Path(path).resolve());items=([name]+[p for p in items if p!=name])[:8];cfg.setValue('recent',items)
-        return items
+        from office import recent
+        return recent(path)
     def office_menu(self):
-        from PyQt5.QtWidgets import (QMenu,QWidget,QWidgetAction,QGridLayout,QPushButton,
-                                    QLabel,QFrame,QFontDialog)
-        from PyQt5.QtGui import QFont
-        menu=QMenu(self);holder=QWidget();holder.setMinimumWidth(490)
-        holder.setStyleSheet("QWidget {color:#243953} QPushButton {text-align:left;padding:5px 12px} QPushButton:hover {background:#ffe5a0} QLabel#recentHead {color:#385477;font-weight:bold}")
-        grid=QGridLayout(holder);grid.setContentsMargins(5,5,5,6);grid.setHorizontalSpacing(12);grid.setVerticalSpacing(0)
-        def button(label,row,column,callback=None,submenu=None):
-            b=QPushButton(label);grid.addWidget(b,row,column)
-            if submenu:
-                m=QMenu(b)
-                for text,fn in submenu:
-                    a=m.addAction(text)
-                    if fn:a.triggered.connect(lambda checked=False,fn=fn:(menu.close(),fn()))
-                    else:a.setEnabled(False)
-                b.setMenu(m)
-            elif callback:b.clicked.connect(lambda checked=False:(menu.close(),callback()))
-            else:b.setEnabled(False)
-            return b
-        for i,(label,key) in enumerate([('New','New'),('Open','Open…'),('Save','Save')]):button(label,i,0,self.actions[key].trigger)
-        button('Save As',3,0,submenu=[('Word Document…',self.actions['Save As…'].trigger),('PDF…',self.pdf)])
-        button('Print',4,0,submenu=[('Print…',self.print_doc),('Print Preview',self.preview_print)])
-        button('Prepare',5,0,submenu=[('Properties',self.properties),('Inspect Document',None),('Encrypt Document',None)])
-        button('Send',6,0);button('Publish',7,0);button('Close',8,0,self.close)
-        line=QFrame();line.setFrameShape(QFrame.VLine);grid.addWidget(line,0,1,9,1)
-        title=QLabel('Recent Documents');title.setObjectName('recentHead');grid.addWidget(title,0,2)
-        for i,path in enumerate(self.recent()[:8],1):button(str(i)+'   '+Path(path).name,i,2,lambda path=path:self.load(Path(path)))
-        def options():
-            font,ok=QFontDialog.getFont(self.edit.document().defaultFont(),self,'Default font for new documents')
-            if ok:
-                cfg=QSettings('ClassicWriter','ClassicWriter');cfg.setValue('defaultFont',font.family());cfg.setValue('defaultSize',max(1,font.pointSize()))
-        button('Writer Options',9,0,options);button('Exit Classic Writer',9,2,self.close);grid.setColumnStretch(2,1)
-        widget_action=QWidgetAction(menu);widget_action.setDefaultWidget(holder);menu.addAction(widget_action)
-        menu.exec_(self.orb.mapToGlobal(self.orb.rect().bottomLeft()))
+        from office import OfficeMenu
+        self.popup=OfficeMenu(self)
+        self.popup.popup()
     def annotate(self,kind):
         c=self.edit.textCursor()
         if not c.hasSelection():c.select(QTextCursor.WordUnderCursor)
@@ -223,7 +192,10 @@ class Commands:
         from files import PAGES
         values=['Portrait','Landscape'] if key=='Orientation' else list(PAGES)
         choice,ok=QInputDialog.getItem(self,key,key,values,values.index(d.property(key)) if d.property(key) in values else 0,False)
-        if ok:d.setProperty(key,choice);d.setModified(True);self.set_zoom(self.zoom)
+        if ok:
+            if key=='Size' and min(PAGES[choice])<2*(d.property('marginTwips') or 1440)+600:
+                d.setProperty('marginTwips',max(60,(min(PAGES[choice])-600)//2))
+            d.setProperty(key,choice);d.setModified(True);self.set_zoom(self.zoom)
     def note(self,kind):
         text,ok=QInputDialog.getMultiLineText(self,'Insert '+kind,kind+' text')
         if not ok or not text:return

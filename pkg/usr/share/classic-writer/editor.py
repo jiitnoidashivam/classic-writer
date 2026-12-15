@@ -10,6 +10,7 @@ from paper import PaperEdit, PaperView
 from typefaces import load_fonts,import_font
 from PyQt5.QtGui import QFontDatabase
 from commands import Commands
+import office, printing
 from keyboard import Keyboard
 from ribbon_ui import Ribbon, Tabs, QuickBar, OfficeButton
 from files import read_docx,save,copy_properties,PAGES
@@ -270,7 +271,7 @@ class Editor(Commands,QMainWindow):
         doc.contentsChanged.connect(self.status);doc.modificationChanged.connect(self.status)
         doc.documentLayout().documentSizeChanged.connect(self.edit.fit_pages)
         if hasattr(self,'keyboard'):self.keyboard.reset_document()
-        self.set_zoom(100);doc.setModified(False);self.base_font=QFont(doc.defaultFont());self.status();self.cursor_changed();self.edit.setFocus()
+        self.set_zoom(100);office.apply_options(self);doc.setModified(False);self.base_font=QFont(doc.defaultFont());self.status();self.cursor_changed();self.edit.setFocus()
     def set_zoom(self,value):
         value=max(40,min(400,value));self.zoom=value
         self.slider.blockSignals(True);self.slider.setValue(value);self.slider.blockSignals(False)
@@ -345,8 +346,10 @@ class Editor(Commands,QMainWindow):
         c.endEditBlock()
     def discard(self):
         if not self.edit.document().isModified():return True
-        result=QMessageBox.question(self,'Classic Writer','Save changes before continuing?',QMessageBox.Save|QMessageBox.Discard|QMessageBox.Cancel,QMessageBox.Save)
-        return result==QMessageBox.Discard or (result==QMessageBox.Save and self.save())
+        prompt=office.confirm(self)
+        result=prompt.exec_()
+        prompt.deleteLater()
+        return result==2 or (result==1 and self.save())
     def new(self):
         if self.discard():self.path=self.source=None;self.install_doc(self.blank())
     def open_dialog(self):
@@ -364,11 +367,14 @@ class Editor(Commands,QMainWindow):
         self.install_doc(doc);self.recent(path)
         if self.source:self.statusBar().showMessage('DOCX imported. Save creates a separate copy.',10000)
         return True
-    def save(self,choose=False):
+    def save(self,choose=False,extension=None):
         dest=self.path
         if choose or not dest:
             suggested=dest or (self.source.with_name(self.source.stem+' - edited.docx') if self.source else Path('Document1.docx'))
-            name,flt=QFileDialog.getSaveFileName(self,'Save document',str(suggested),'Word document (*.docx);;Text (*.txt)')
+            if not self.source and not dest:suggested=Path(office.settings().value('folder',''))/suggested
+            if extension:suggested=suggested.with_suffix('.'+extension)
+            filters='Text (*.txt);;Word document (*.docx)' if suggested.suffix.lower()=='.txt' else 'Word document (*.docx);;Text (*.txt)'
+            name,flt=QFileDialog.getSaveFileName(self,'Save document',str(suggested),filters)
             if not name:return False
             dest=Path(name);dest=dest if dest.suffix else dest.with_suffix('.txt' if '*.txt' in flt else '.docx')
         if self.source and self.source.resolve()==dest.resolve():
@@ -378,21 +384,12 @@ class Editor(Commands,QMainWindow):
         except Exception as e:QMessageBox.warning(self,'Save failed',str(e));return False
         self.path=dest;self.recent(dest);self.edit.document().setModified(False);self.status();return True
     def printer(self):
-        from PyQt5.QtGui import QPageSize,QPageLayout
-        from PyQt5.QtCore import QSizeF,QMarginsF
-        p=QPrinter(QPrinter.HighResolution);d=self.edit.document()
-        w,h=PAGES.get(d.property('Size'),PAGES['A4'])
-        p.setPageSize(QPageSize(QSizeF(w/20,h/20),QPageSize.Point))
-        p.setPageOrientation(QPageLayout.Landscape if d.property('Orientation')=='Landscape' else QPageLayout.Portrait)
-        p.setFullPage(True)
-        return p
+        return printing.pdf_printer(self)
     def print_doc(self):
-        p=self.printer()
-        if QPrintDialog(p,self).exec_()==QDialog.Accepted:self.edit.document().print_(p)
+        dlg=printing.PrintDialog(self)
+        dlg.exec_();dlg.deleteLater()
     def pdf(self):
-        name,_=QFileDialog.getSaveFileName(self,'Export PDF','Document.pdf','PDF (*.pdf)')
-        if name:
-            p=self.printer();p.setOutputFormat(QPrinter.PdfFormat);p.setOutputFileName(name if name.lower().endswith('.pdf') else name+'.pdf');self.edit.document().print_(p)
+        printing.export(self)
     def closeEvent(self,event):
         if self.discard():
             QApplication.instance().removeEventFilter(self.keyboard)

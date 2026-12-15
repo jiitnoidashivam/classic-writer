@@ -1,4 +1,4 @@
-# Classic Writer 0.6.1 ribbon coverage
+# Classic Writer 0.7 ribbon coverage
 
 144 of 184 distinct ribbon button names have a connected command. This inventory counts a repeated command once. It excludes the application menu, quick access bar, context tabs and input fields. A connected command may provide only part of the corresponding Word feature. Some require a selection, data or another open window.
 

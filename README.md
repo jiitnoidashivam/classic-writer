@@ -1,6 +1,6 @@
-# Classic Writer 0.6.1
+# Classic Writer 0.7
 
-A standalone Qt word processor for graphical Debian-family Linux systems. Install or upgrade with `sudo apt install ./classic-writer_0.6.1_all.deb`. Launch with `classic-writer`. The package uses Python, the distribution's Qt 5 bindings (Qt 5.15 or newer), Hunspell and an English dictionary. Other installed Hunspell dictionaries appear under Review → Set Language.
+A standalone Qt word processor for graphical Debian-family Linux systems. Install or upgrade with `sudo apt install ./classic-writer_0.7.0-1_all.deb`. Launch with `classic-writer`. The package uses Python, the distribution's Qt 5 bindings (Qt 5.15 or newer), Hunspell and an English dictionary. Other installed Hunspell dictionaries appear under Review → Set Language.
 
 Press **F1** while editing to read the keyboard reference. The same guide is included at `pkg/usr/share/classic-writer/SHORTCUTS.md` in the source archive.
 
@@ -36,7 +36,7 @@ The DOCX filters preserve a supported subset. Imported files require a separate 
 
 ## Build and test
 
-Run `dpkg-deb --root-owner-group --build pkg classic-writer_0.6.1_all.deb` in this source folder. After installing dependencies, run the GUI tests:
+Run `dpkg-deb --root-owner-group --build pkg classic-writer_0.7.0-1_all.deb` in this source folder. After installing dependencies, run the GUI tests:
 
     QT_QPA_PLATFORM=offscreen /usr/bin/python3 -B tests/check.py
     QT_QPA_PLATFORM=offscreen /usr/bin/python3 -B tests/features.py
@@ -44,8 +44,20 @@ Run `dpkg-deb --root-owner-group --build pkg classic-writer_0.6.1_all.deb` in th
 
 Bundled font update: corrected glyph advance widths for composed syllables and added the द्य mapping. The screenshot regression test measures legacy-font output against its Unicode master across 12 words. Run with QT_QPA_PLATFORM=offscreen /usr/bin/python3 -B tests/hindi_spacing.py.
 
-## Ribbon in 0.6.1
+## Ribbon in 0.7
 
-See Ribbon-coverage.md for available commands and limitations. Keep the ribbon directory beside editor.py and install qt5-image-formats-plugins for WebP. The button artwork comes from seven supplied Word screenshots and is excluded from the MIT license. Run all six test scripts with the following command.
+See Ribbon-coverage.md for available commands and limitations. Keep the ribbon directory beside editor.py and install qt5-image-formats-plugins for WebP. The ribbon and dialog icons use supplied Word screenshots and is excluded from the MIT license. Run all seven test scripts with the following command.
 
     for test in tests/*.py; do QT_QPA_PLATFORM=offscreen /usr/bin/python3 -B "$test" || exit 1; done
+
+## Office menu and printing in 0.7
+
+This release builds on the Linux 0.6.1 editor. The Debian version is 0.7.0-1. Run `bash install.sh` from the extracted source directory for a local package build and install. Run it as your normal user. It uses sudo only for apt. Tests require poppler-utils for pdfinfo and pdftotext.
+
+- Click the round button or press Alt, F. Click the arrow beside Print to open the submenu or click the label to open Print directly. Quick Print submits to your default system printer. Pin up to 17 recent entries. Send opens a local mail draft with a saved attachment. Publish offers local copies and PDF export. Close starts an empty document. Exit Word requests closure of all editor windows.
+- Word Options starts on Display. Use Popular for default font settings and Trust Center for local history. Tab characters and spaces share a Qt setting. Hiding white space reduces the boundary line between pages. Unimplemented features appear disabled.
+- Connect a USB printer or join the network of your Wi-Fi or Ethernet printer. Open Linux Settings → Printers and add it if necessary. CUPS and a compatible driver or driverless IPP service are required. An existing configured print server can also provide queues. Find Printer checks the system list and offers the desktop setup utility. The list refreshes every six seconds while the dialog is active. Recheck the selected printer and Print to file after plugging in a device.
+- Ctrl+P opens Print. Properties opens the Qt printer settings for the chosen device. The main dialog controls the page range and copy count. Physical sizes depend on what the queue advertises. Use Page Layout → Size and choose the matching loaded paper. The Scale control can fit to another size. Nonprintable margins, borderless printing, automatic duplex and quality settings depend on the printer and driver.
+- Manual duplex submits front sides first. For one copy, wait for them to finish, reload the paper in the orientation specified by your printer, then choose which front sheet feeds first. Test with two sheets before printing a long document. Cancel at this stage skips the backs. A submitted print job must be cancelled in the system queue.
+- Selection printing repaginates selected content. Ranges accept page numbers and commas, including descending ranges, not section codes. PDF output uses all standard Qt paper presets. The preview shows document pages before multiple-page imposition. Page borders, line numbers and watermark remain display-only. The background option controls solid page color. No separate background-image tool is included.
+- Test coverage includes offscreen Qt dialogs and generated PDFs. Device discovery and physical output require testing against your own printer.

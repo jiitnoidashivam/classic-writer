@@ -88,6 +88,7 @@ class ExtraCommands:
         self.sync()
     def reset(self):
         for attr in ('watermark','page_border','line_numbers'):setattr(self.e,attr,None)
+        self.e.paperColor='#ffffff';self.e.setStyleSheet('')
         self.bookmarks.clear()
         self.marks.clear()
         self.ranges.clear()
@@ -443,7 +444,7 @@ class ExtraCommands:
         add_image(c,rotated,b if deg!=180 else a,a if deg!=180 else b)
     def page_color(self):
         color=QColorDialog.getColor(parent=self.w,title='Page color for this view')
-        if color.isValid():self.e.setStyleSheet('QTextEdit#sheet {background:'+color.name()+';}')
+        if color.isValid():self.e.paperColor=color.name();self.e.setStyleSheet('QTextEdit#sheet {background:'+color.name()+';}')
     def shapes(self):
         from PyQt5.QtGui import QImage,QPainter,QPen
         shape=self.choose('Shapes',['Rectangle','Ellipse','Line','Triangle'])

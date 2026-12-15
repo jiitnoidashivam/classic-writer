@@ -1,4 +1,4 @@
-# Classic Writer 0.6.1 keyboard shortcuts
+# Classic Writer 0.7 keyboard shortcuts
 
 Click the page before using document shortcuts. **Ctrl+Shift+>** and **Ctrl+Shift+<** change the selection or the size of the next text you type. On a keyboard with > and < on the period and comma keys, hold Ctrl and Shift and press period or comma. From 14 pt, the next larger preset is 16 pt.
 

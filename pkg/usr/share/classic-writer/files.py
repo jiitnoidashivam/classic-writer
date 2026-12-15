@@ -24,6 +24,15 @@ def xml(el):
     return E.tostring(el,encoding='utf-8',xml_declaration=True)
 
 PAGES={'A4':(11906,16838),'Letter':(12240,15840),'Legal':(12240,20160),'A5':(8391,11906),'A3':(16838,23811),'A6':(5953,8391),'B5 (ISO)':(9978,14173),'Tabloid':(15840,24480),'Executive':(10440,15120)}
+from PyQt5.QtGui import QPageSize
+for _index in range(QPageSize.LastPageSize+1):
+    if _index==QPageSize.Custom:continue
+    _page=QPageSize(_index)
+    if _page.isValid():
+        _mm=_page.size(QPageSize.Millimeter)
+        _size=tuple(sorted(round(x*1440/25.4) for x in (_mm.width(),_mm.height())))
+        if not any(max(abs(x-y) for x,y in zip(_size,s))<4 for s in PAGES.values()):
+            PAGES.setdefault(_page.name(),_size)
 DOC_PROPERTIES=('marginTwips','Header','Footer','PageNumber','Orientation','Size','Title','Author','Subject','Keywords','sources')
 def copy_properties(source,target):
     for key in DOC_PROPERTIES:target.setProperty(key,source.property(key))

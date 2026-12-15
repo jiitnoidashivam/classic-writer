@@ -15,6 +15,28 @@ class PaperEdit(QTextEdit):
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setLineWrapMode(QTextEdit.FixedPixelWidth)
+        self.highlight_timer=QTimer(self)
+        self.highlight_timer.setSingleShot(True)
+        self.highlight_timer.timeout.connect(self.update_highlights)
+        self.textChanged.connect(lambda:self.highlight_timer.start(160) if getattr(self,'hide_highlights',False) else None)
+    def update_highlights(self):
+        from PyQt5.QtGui import QTextFormat
+        key=QTextFormat.UserProperty+580
+        keep=[s for s in self.extraSelections() if not s.format.property(key)]
+        if getattr(self,'hide_highlights',False):
+            b=self.document().begin()
+            while b.isValid():
+                it=b.begin()
+                while not it.atEnd():
+                    f=it.fragment()
+                    if f.charFormat().hasProperty(QTextFormat.BackgroundBrush):
+                        s=QTextEdit.ExtraSelection();s.cursor=QTextCursor(self.document())
+                        s.cursor.setPosition(f.position());s.cursor.setPosition(f.position()+f.length(),QTextCursor.KeepAnchor)
+                        s.format.setBackground(QColor(getattr(self,'paperColor','#ffffff')))
+                        s.format.setProperty(key,True);keep.append(s)
+                    it+=1
+                b=b.next()
+        self.setExtraSelections(keep)
     def reset_composition(self):
         self.raw='';self.start=-1;self.previous='';self.options=();self.choice=0
         self.choicesChanged.emit('',(),0)
@@ -39,6 +61,10 @@ class PaperEdit(QTextEdit):
         if event.type()==QEvent.KeyPress and getattr(self,'raw','') and self.mode=='Hinglish' and event.key() in (Qt.Key_Tab,Qt.Key_Backtab):
             self.keyPressEvent(event);return True
         return super().event(event)
+    def viewportEvent(self,event):
+        from PyQt5.QtCore import QEvent
+        if event.type()==QEvent.ToolTip and not getattr(self,'tips',True):return True
+        return super().viewportEvent(event)
     def mousePressEvent(self,event):
         self.reset_composition();super().mousePressEvent(event)
     def keep_typing_family(self):
@@ -140,7 +166,9 @@ class PaperEdit(QTextEdit):
         for i in range(lo,hi+1):
             if i>=self.document().pageCount():break
             y=i*h-offset
-            p.fillRect(0,y-4,self.width(),9,QColor('#c4d3e4'));p.drawLine(0,y-5,self.width(),y-5);p.drawLine(0,y+5,self.width(),y+5)
+            if getattr(self,'gaps',True):
+                p.fillRect(0,y-4,self.width(),9,QColor('#c4d3e4'));p.drawLine(0,y-5,self.width(),y-5);p.drawLine(0,y+5,self.width(),y+5)
+            else:p.drawLine(0,y,self.width(),y)
         p.end()
 
 class PaperView(QGraphicsView):
