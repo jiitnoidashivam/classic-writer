@@ -11,6 +11,7 @@ from typefaces import load_fonts,import_font
 from PyQt5.QtGui import QFontDatabase
 from commands import Commands
 from keyboard import Keyboard
+from ribbon_ui import Ribbon, Tabs, QuickBar, OfficeButton
 from files import read_docx,save,copy_properties,PAGES
 from art import FIGURES, icon as draw_icon
 
@@ -24,7 +25,7 @@ QToolButton:checked,QToolButton:pressed {background:#ffd47c;border-color:#c49a46
 QPushButton#orb {padding:0;color:#fff;font-size:13pt;font-weight:bold;border:2px solid #819ab2;border-radius:21px;background:qradialgradient(cx:.4,cy:.3,radius:.9,fx:.35,fy:.25,stop:0 #93b6df,stop:.65 #345e93,stop:1 #193959)}
 QTabBar::tab {background:transparent;padding:4px 12px;border:1px solid transparent}
 QTabBar::tab:selected {background:#e9f3fc;border:1px solid #9bb2ca;border-bottom-color:#e9f3fc;border-top-left-radius:4px;border-top-right-radius:4px}
-QStackedWidget#ribbon {border:1px solid #9cb5ce;border-radius:4px;background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #f6faff,stop:.54 #eaf3ff,stop:1 #d5e6f8)}
+QStackedWidget#ribbon {border:0;background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #d8e5f6,stop:.18 #c8d8eb,stop:1 #e4f3fb)}
 QFrame#group {border-right:1px solid #bdcee0} QLabel#caption {color:#496480;font-size:11pt}
 QComboBox {background:white;border:1px solid #a2b3c6;padding:1px 3px}
 QScrollArea {background:#a6b8ca;border:0} QTextEdit#sheet {background:white;color:#141414;border:1px solid #8b9dae;selection-background-color:#b2cbe7}
@@ -45,12 +46,27 @@ class Editor(Commands,QMainWindow):
         load_fonts()
         self.resize(1250,820)
         main=QWidget();self.setCentralWidget(main);layout=QVBoxLayout(main);layout.setContentsMargins(0,0,0,0);layout.setSpacing(0)
-        top=QWidget();top.setObjectName('top');layout.addWidget(top);rows=QVBoxLayout(top);rows.setContentsMargins(5,1,5,3);rows.setSpacing(0)
-        header=QHBoxLayout();rows.addLayout(header)
-        self.orb=QPushButton();self.orb.setAccessibleName('Office menu');self.orb.setToolTip('Office menu');self.orb.setIcon(draw_icon('Application'));self.orb.setIconSize(QSize(31,31));self.orb.setObjectName('orb');self.orb.setFixedSize(44,44);header.addWidget(self.orb)
-        quick=QHBoxLayout();header.addLayout(quick);self.title=QLabel();self.title.setObjectName('title');self.title.setAlignment(Qt.AlignCenter);header.addWidget(self.title,1);header.addSpacing(128)
-        self.tabs=QTabBar();self.tabs.setExpanding(False);self.tabs.setDrawBase(False);rows.addWidget(self.tabs)
-        self.ribbon=QStackedWidget();self.ribbon.setObjectName('ribbon');self.ribbon.setFixedHeight(134);rows.addWidget(self.ribbon)
+        top=QWidget();top.setObjectName('top');layout.addWidget(top)
+        rows=QVBoxLayout(top);rows.setContentsMargins(0,0,0,0);rows.setSpacing(0)
+        self.quick=QuickBar(self)
+        rows.addWidget(self.quick)
+        self.title=self.quick.title
+        tabrow=QWidget()
+        tabrow.setStyleSheet('background:#bfdcfc')
+        tabstrip=QHBoxLayout(tabrow)
+        tabstrip.setContentsMargins(58,0,0,0)
+        self.tabs=Tabs()
+        tabstrip.addWidget(self.tabs,1)
+        help_button=QToolButton()
+        help_button.setText('?')
+        help_button.setToolTip('Classic Writer Help')
+        help_button.setStyleSheet('background:#397ccb;color:white;border-radius:8px;font:bold 12px "Liberation Sans"')
+        help_button.setFixedSize(16,16)
+        help_button.clicked.connect(lambda:self.keyboard.help())
+        tabstrip.addWidget(help_button)
+        rows.addWidget(tabrow)
+        self.ribbon=QStackedWidget();self.ribbon.setObjectName('ribbon');self.ribbon.setFixedHeight(108);rows.addWidget(self.ribbon)
+        self.orb=OfficeButton(top)
         self.tabs.currentChanged.connect(self.ribbon.setCurrentIndex)
         self.ruler=Ruler();self.ruler.setFixedSize(794,18)
         self.edit=PaperEdit();self.edit.setObjectName('sheet');self.edit.setAcceptRichText(False)
@@ -85,7 +101,8 @@ class Editor(Commands,QMainWindow):
             elif name!='Save':b.setToolButtonStyle(Qt.ToolButtonTextOnly)
             if label and name in ('Bold','Italic','Underline','Strikeout'):b.setText(label)
             row.addWidget(b);return b
-        for key,sym in [('Save',None),('Undo','↶'),('Redo','↷')]:tool(quick,key,sym)
+        self.quick.setup()
+        self.orb.raise_()
         def tab(name):
             panel=QWidget();h=QHBoxLayout(panel);h.setContentsMargins(4,2,2,1);h.setSpacing(1)
             sc=QScrollArea();sc.setWidgetResizable(True);sc.setFrameShape(QFrame.NoFrame);sc.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff);sc.setWidget(panel);panel.setAutoFillBackground(False);sc.setStyleSheet('QScrollArea {background:transparent} QToolButton {font-size:11pt;padding:1px} QScrollBar:horizontal {height:9px}');sc.viewport().setAutoFillBackground(False)
@@ -96,88 +113,67 @@ class Editor(Commands,QMainWindow):
             l=QLabel(name);l.setObjectName('caption');l.setAlignment(Qt.AlignCenter);v.addWidget(l);return top,low
         def command(row,name,fn,key='',label=None):
             act(name,fn,key);return tool(row,name,label)
-        h=tab('Home');clip=QFrame();clip.setObjectName('group');h.addWidget(clip);cv=QVBoxLayout(clip);cv.setContentsMargins(5,1,5,0);cr=QHBoxLayout();cv.addLayout(cr,1)
-        paste=tool(cr,'Paste');paste.setIconSize(QSize(35,35));paste.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
-        cutters=QVBoxLayout();cutters.setSpacing(0);cr.addLayout(cutters);tool(cutters,'Cut');tool(cutters,'Copy')
-        command(cutters,'Format Painter',self.paint_format,'','Paint Format')
-        label=QLabel('Clipboard');label.setObjectName('caption');label.setAlignment(Qt.AlignCenter);cv.addWidget(label)
-
-        a,b=group(h,'Font');self.fonts=QComboBox();self.fonts.setEditable(True);self.populate_fonts();self.fonts.setFixedWidth(168);a.addWidget(self.fonts)
-        self.sizes=QComboBox();self.sizes.setEditable(True);self.sizes.addItems('8 9 10 11 12 14 16 18 20 24 28 36 48 72'.split());self.sizes.setFixedWidth(52);a.addWidget(self.sizes)
+        self.fonts=QComboBox();self.fonts.setEditable(True);self.populate_fonts()
+        self.sizes=QComboBox();self.sizes.setEditable(True)
+        self.sizes.addItems('8 9 10 11 12 14 16 18 20 22 24 26 28 36 48 72'.split())
         self.fonts.lineEdit().returnPressed.connect(lambda:self.pick_family(self.fonts.currentText()))
-        self.fonts.activated[str].connect(self.pick_family);self.sizes.activated[str].connect(self.font_size);self.sizes.lineEdit().returnPressed.connect(lambda:self.font_size(self.sizes.currentText()))
-        for n,k,t in [('Bold','Ctrl+B','B'),('Italic','Ctrl+I','I'),('Underline','Ctrl+U','U'),('Strikeout','','ab')]:
-            btn=command(b,n,lambda n=n:self.toggle(n),k,t);self.actions[n].setCheckable(True)
-            f=btn.font();f.setBold(n=='Bold');f.setItalic(n=='Italic');f.setUnderline(n=='Underline');f.setStrikeOut(n=='Strikeout');btn.setFont(f)
-        command(b,'Font color',lambda:self.color(False),'','A ▾');command(b,'Highlight',lambda:self.color(True),'','▰ ▾')
-        command(a,'Grow Font',lambda:self.step_size(1),'','A↑');command(a,'Shrink Font',lambda:self.step_size(-1),'','A↓')
+        self.fonts.activated[str].connect(self.pick_family)
+        self.sizes.activated[str].connect(self.font_size)
+        self.sizes.lineEdit().returnPressed.connect(lambda:self.font_size(self.sizes.currentText()))
+        for n,k in [('Bold','Ctrl+B'),('Italic','Ctrl+I'),('Underline','Ctrl+U'),('Strikeout','')]:
+            act(n,lambda n=n:self.toggle(n),k).setCheckable(True)
+        act('Format Painter',self.paint_format)
+        act('Font color',lambda:self.color(False))
+        act('Highlight',lambda:self.color(True))
+        act('Grow Font',lambda:self.step_size(1))
+        act('Shrink Font',lambda:self.step_size(-1))
         self.actions['Grow Font'].setShortcuts([QKeySequence('Ctrl+Shift+.'),QKeySequence('Ctrl+Shift+>'),QKeySequence('Ctrl+>')])
         self.actions['Shrink Font'].setShortcuts([QKeySequence('Ctrl+Shift+,'),QKeySequence('Ctrl+Shift+<'),QKeySequence('Ctrl+<')])
-        command(b,'Subscript',lambda:self.baseline(False),'','x₂');command(b,'Superscript',lambda:self.baseline(True),'','x²')
-        command(a,'Change Case',self.change_case,'Shift+F3','Aa ▾');command(b,'Clear Formatting',self.clipboard_clear,'Ctrl+Space','A⌫')
-        a,b=group(h,'Paragraph')
-        for n,val,key,row in [('Left',Qt.AlignLeft,'L',a),('Center',Qt.AlignHCenter,'E',a),('Right',Qt.AlignRight,'R',b),('Justify',Qt.AlignJustify,'J',b)]:
-            command(row,n,lambda val=val:self.edit.setAlignment(val),'Ctrl+'+key)
-        command(a,'Bullets',lambda:self.list_style(False),'','• ▾');command(a,'Numbering',lambda:self.list_style(True),'','1. ▾')
-        command(b,'Line Spacing',lambda:self.number_setting('spacing'),'','↕');command(b,'Show/Hide ¶',self.show_marks,'Ctrl+Shift+8','¶')
-        a,b=group(h,'Styles')
+        act('Subscript',lambda:self.baseline(False))
+        act('Superscript',lambda:self.baseline(True))
+        act('Change Case',self.change_case,'Shift+F3')
+        act('Clear Formatting',self.clipboard_clear,'Ctrl+Space')
+        for n,val,key in [('Left',Qt.AlignLeft,'L'),('Center',Qt.AlignHCenter,'E'),('Right',Qt.AlignRight,'R'),('Justify',Qt.AlignJustify,'J')]:
+            act(n,lambda val=val:self.edit.setAlignment(val),'Ctrl+'+key)
+        act('Bullets',lambda:self.list_style(False))
+        act('Numbering',lambda:self.list_style(True))
+        act('Line Spacing',lambda:self.number_setting('spacing'))
+        act('Show/Hide ¶',self.show_marks,'Ctrl+Shift+8')
         for n,sz,bold in [('Normal',14,False),('Title',26,False),('Heading 1',18,True),('Heading 2',16,True)]:
-            style_btn=command(a,n,lambda sz=sz,bold=bold:self.apply_style(sz,bold))
-            style_btn.setText('AaBb\n'+n);style_btn.setStyleSheet('QToolButton {background:white;border:1px solid #afc2d6;color:#315e8b;padding:3px 4px;font: '+('bold ' if bold else '')+'10pt serif} QToolButton:hover {border:1px solid #d39833}')
-        b.parentWidget().layout().setStretch(0,3)
-        a,b=group(h,'Editing');command(a,'Find',self.find,'Ctrl+F');command(b,'Replace',self.replace,'Ctrl+H');tool(b,'Select All','Select');h.addStretch()
-        def section(h,title,active=(),missing=()):
+            act(n,lambda sz=sz,bold=bold:self.apply_style(sz,bold))
+        act('Find',self.find,'Ctrl+F')
+        act('Replace',self.replace,'Ctrl+H')
+        def register(items):
+            for name,fn in items:act(name,fn)
+        register([('Page Break', self.page_break)])
+        register([('Table', self.insert_table)])
+        register([('Picture', self.picture)])
+        register([('Hyperlink', lambda: self.annotate('Hyperlink'))])
+        register([(n, lambda n=n: self.page_text(n)) for n in ('Header', 'Footer', 'Page Number')])
+        register([('Date & Time', lambda: self.edit.insertPlainText(__import__('datetime').date.today().isoformat()))])
+        register([('Symbol', self.symbol)])
+        register([('Margins', self.page_margins), ('Orientation', lambda: self.page_size('Orientation')), ('Size', lambda: self.page_size('Size'))])
+        register([('Indent', lambda: self.number_setting('indent')), ('Spacing After', lambda: self.number_setting('after'))])
+        register([('Table of Contents', self.contents)])
+        register([('Insert Footnote', lambda: self.note('footnote')), ('Insert Endnote', lambda: self.note('endnote'))])
+        register([('Insert Citation', self.cite), ('Bibliography', self.bibliography)])
+        register([('Insert Caption', self.caption)])
+        register([('Select Recipients', self.load_recipients)])
+        register([('Insert Merge Field', self.merge_field)])
+        register([('Preview Results', self.merge_preview)])
+        register([('Finish & Merge', self.finish_merge)])
+        register([('Spelling', self.spelling), ('Word Count', lambda: QMessageBox.information(self, 'Word Count', self.counts())), ('Set Language', self.proof_language)])
+        register([('New Comment', lambda: self.annotate('New Comment'))] + [(n, lambda n=n: self.comment_action(n)) for n in ('Delete', 'Previous', 'Next')])
+        register([('Compare', self.compare)])
+        register([('Full Screen Reading', self.reading)])
+        register([('Ruler', lambda: self.ruler.setVisible(self.ruler.isHidden()))])
+        register([('Zoom', lambda: self.number_setting('zoom')), ('100%', lambda: self.set_zoom(100)), ('Page Width', lambda: self.set_zoom(int((self.scroll.viewport().width() - 38) * 100 / (self.paper_dimensions()[0] * self.scroll.BASE_SCALE))))])
+        register([('Switch Windows', self.switch_window)])
+        self.controls=Ribbon(self,act)
+        def section(h,title,active):
             upper,lower=group(h,title)
             for i,(name,func) in enumerate(active):
                 command(upper if i%2==0 else lower,name,func)
-            if missing:
-                if not active and len(missing)==1:
-                    b=QToolButton();b.setText(missing[0]);b.setEnabled(False);upper.addWidget(b)
-                else:
-                    b=QToolButton();b.setText(title+' ▾' if not active else 'More ▾');m=QMenu(b)
-                    for item in missing:m.addAction(item).setEnabled(False)
-                    b.setMenu(m);b.setPopupMode(QToolButton.InstantPopup);lower.addWidget(b)
-            return upper,lower
-        h=tab('Insert')
-        section(h,'Pages',[('Page Break',self.page_break)],['Cover Page','Blank Page'])
-        section(h,'Tables',[('Table',self.insert_table)])
-        section(h,'Illustrations',[('Picture',self.picture)],['Clip Art','Shapes','SmartArt','Chart'])
-        section(h,'Links',[('Hyperlink',lambda:self.annotate('Hyperlink'))],['Bookmark','Cross-reference'])
-        section(h,'Header & Footer',[(n,lambda n=n:self.page_text(n)) for n in ('Header','Footer','Page Number')])
-        section(h,'Text',[('Date & Time',lambda:self.edit.insertPlainText(__import__('datetime').date.today().isoformat()))],['Text Box','Quick Parts','WordArt','Drop Cap','Signature Line','Object'])
-        section(h,'Symbols',[('Symbol',self.symbol)],['Equation']);h.addStretch()
-        h=tab('Page Layout')
-        section(h,'Themes',missing=['Themes','Colors','Fonts','Effects'])
-        section(h,'Page Setup',[('Margins',self.page_margins),('Orientation',lambda:self.page_size('Orientation')),('Size',lambda:self.page_size('Size'))],['Columns','Breaks','Line Numbers','Hyphenation'])
-        section(h,'Page Background',missing=['Watermark','Page Color','Page Borders'])
-        section(h,'Paragraph',[('Indent',lambda:self.number_setting('indent')),('Spacing After',lambda:self.number_setting('after'))])
-        section(h,'Arrange',missing=['Position','Bring to Front','Send to Back','Text Wrapping','Align','Group','Rotate']);h.addStretch()
-        h=tab('References')
-        section(h,'Table of Contents',[('Table of Contents',self.contents)],['Add Text','Update Table'])
-        section(h,'Footnotes',[('Insert Footnote',lambda:self.note('footnote')),('Insert Endnote',lambda:self.note('endnote'))],['Next Footnote','Show Notes'])
-        section(h,'Citations & Bibliography',[('Insert Citation',self.cite),('Bibliography',self.bibliography)],['Manage Sources','Style'])
-        section(h,'Captions',[('Insert Caption',self.caption)],['Insert Table of Figures','Update Table','Cross-reference'])
-        section(h,'Index',missing=['Mark Entry','Insert Index','Update Index'])
-        section(h,'Table of Authorities',missing=['Mark Citation','Insert Table of Authorities','Update Table']);h.addStretch()
-        h=tab('Mailings')
-        section(h,'Create',missing=['Envelopes','Labels'])
-        section(h,'Start Mail Merge',[('Select Recipients',self.load_recipients)],['Start Mail Merge','Edit Recipient List'])
-        section(h,'Write & Insert Fields',[('Insert Merge Field',self.merge_field)],['Highlight Merge Fields','Address Block','Greeting Line','Rules','Match Fields','Update Labels'])
-        section(h,'Preview Results',[('Preview Results',self.merge_preview)],['Find Recipient','Auto Check for Errors'])
-        section(h,'Finish',[('Finish & Merge',self.finish_merge)]);h.addStretch()
-        h=tab('Review')
-        section(h,'Proofing',[('Spelling',self.spelling),('Word Count',lambda:QMessageBox.information(self,'Word Count',self.counts())),('Set Language',self.proof_language)],['Grammar','Research','Thesaurus','Translate','Translation ScreenTip'])
-        section(h,'Comments',[('New Comment',lambda:self.annotate('New Comment'))]+[(n,lambda n=n:self.comment_action(n)) for n in ('Delete','Previous','Next')])
-        section(h,'Tracking',missing=['Track Changes','Balloons','Display for Review','Show Markup','Reviewing Pane'])
-        section(h,'Changes',missing=['Accept','Reject','Previous','Next'])
-        section(h,'Compare',[('Compare',self.compare)],['Show Source Documents'])
-        section(h,'Protect',missing=['Protect Document']);h.addStretch()
-        h=tab('View')
-        section(h,'Document Views',[('Full Screen Reading',self.reading)],['Print Layout','Web Layout','Outline','Draft'])
-        section(h,'Show/Hide',[('Ruler',lambda:self.ruler.setVisible(self.ruler.isHidden()))],['Gridlines','Message Bar','Document Map','Thumbnails'])
-        section(h,'Zoom',[('Zoom',lambda:self.number_setting('zoom')),('100%',lambda:self.set_zoom(100)),('Page Width',lambda:self.set_zoom(int((self.scroll.viewport().width()-38)*100/(self.paper_dimensions()[0]*self.scroll.BASE_SCALE))))],['One Page','Two Pages'])
-        section(h,'Window',[('Switch Windows',self.switch_window)],['New Window','Arrange All','Split','View Side by Side','Synchronous Scrolling','Reset Window Position'])
-        section(h,'Macros',missing=['Macros']);h.addStretch()
         h=tab('Design');section(h,'Table Styles',[('Shading',lambda:self.table_command('Shading'))]);h.addStretch()
         h=tab('Layout');section(h,'Table',[('Select Cell',lambda:self.table_command('Select Cell'))])
         section(h,'Rows & Columns',[(n,lambda n=n:self.table_command(n)) for n in ('Insert Above','Insert Below','Insert Left','Insert Right','Delete Row','Delete Column')]);h.addStretch()
@@ -195,7 +191,8 @@ class Editor(Commands,QMainWindow):
         self.input_mode.currentIndexChanged.connect(self.switch_input)
         add=QPushButton('Add font…');add.setToolTip('Load a font for Classic Writer only');add.clicked.connect(lambda:import_font(self));self.statusBar().addPermanentWidget(add)
         self.slider=QSlider(Qt.Horizontal);self.slider.setRange(40,400);self.slider.setValue(100);self.slider.setFixedWidth(108);self.slider.valueChanged.connect(self.set_zoom);self.statusBar().addPermanentWidget(self.slider)
-        self.setStyleSheet(STYLE);self.install_doc(self.blank());self.tabs.setCurrentIndex(0);self.keyboard=Keyboard(self)
+        self.setStyleSheet(STYLE);self.install_doc(self.blank());self.ruler.hide();self.tabs.setCurrentIndex(0);self.keyboard=Keyboard(self)
+        self.controls.ready()
         self.edit.currentCharFormatChanged.connect(lambda _:self.cursor_changed())
     def paint_format(self):
         c=self.edit.textCursor()
@@ -265,6 +262,7 @@ class Editor(Commands,QMainWindow):
         doc=QTextDocument();doc.setDefaultFont(QFont(QSettings('ClassicWriter','ClassicWriter').value('defaultFont','Liberation Serif'),QSettings('ClassicWriter','ClassicWriter').value('defaultSize',14,type=int)));return doc
     def install_doc(self,doc):
         self.people=[];self.record=0;self.brush_format=None;self.edit.typing_family=None
+        self.controls.reset()
         doc.setParent(self.edit);old=self.edit.document();self.edit.setDocument(doc)
         if not sip.isdeleted(old) and old.parent() is self.edit:old.deleteLater()
         self.edit.reset_composition()
@@ -288,6 +286,7 @@ class Editor(Commands,QMainWindow):
                 self.tabs.setTabVisible(i,visible)
         f=self.edit.currentFont();self.fonts.setCurrentText(f.family());self.sizes.setCurrentText(str(round(self.edit.currentCharFormat().fontPointSize() or self.edit.document().defaultFont().pointSizeF())))
         for n,v in [('Bold',f.bold()),('Italic',f.italic()),('Underline',f.underline()),('Strikeout',f.strikeOut())]:self.actions[n].setChecked(v)
+        if hasattr(self,"controls"):self.controls.sync()
         if self.edit.hasFocus():
             self.scroll.follow(self.edit.cursorRect())
     def counts(self):

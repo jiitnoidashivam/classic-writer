@@ -1,6 +1,6 @@
-# Classic Writer 0.6
+# Classic Writer 0.6.1
 
-A standalone Qt word processor for graphical Debian-family Linux systems. Install or upgrade with `sudo apt install ./classic-writer_0.6.0_all.deb`. Launch with `classic-writer`. The package uses Python, the distribution's Qt 5 bindings (Qt 5.15 or newer), Hunspell and an English dictionary. Other installed Hunspell dictionaries appear under Review → Set Language.
+A standalone Qt word processor for graphical Debian-family Linux systems. Install or upgrade with `sudo apt install ./classic-writer_0.6.1_all.deb`. Launch with `classic-writer`. The package uses Python, the distribution's Qt 5 bindings (Qt 5.15 or newer), Hunspell and an English dictionary. Other installed Hunspell dictionaries appear under Review → Set Language.
 
 Press **F1** while editing to read the keyboard reference. The same guide is included at `pkg/usr/share/classic-writer/SHORTCUTS.md` in the source archive.
 
@@ -32,14 +32,20 @@ Home, Insert, Page Layout, References, Mailings, Review and View follow the fami
 
 ## Compatibility
 
-The DOCX filters preserve a supported subset. Imported files require a separate output filename. The editing surface uses paper-sized pages with visible boundaries. Headers, footer fields, explicit page layout and notes are represented in DOCX and can render differently in Qt printing or on screen. TOCs and bibliographies are inserted as text snapshots. The citations use a basic author-year style. Table merges, nested tables, floating pictures, precise pagination, tracked changes, equations, SmartArt, charts, macros, legacy DOC and the complete Word shortcut and format set remain outside this release. Complex documents can lose unsupported content in exported copies.
+The DOCX filters preserve a supported subset. Imported files require a separate output filename. The editing surface uses paper-sized pages with visible boundaries. Headers, footer fields, explicit page layout and notes are represented in DOCX and can render differently in Qt printing or on screen. TOCs and bibliographies are inserted as text snapshots. Citation styles are simplified. Table merges, nested tables, floating pictures, precise pagination, tracked changes, editable equations, SmartArt, editable charts, macros, legacy DOC and the complete Word shortcut and format set remain outside this release. Complex documents can lose unsupported content in exported copies.
 
 ## Build and test
 
-Run `dpkg-deb --root-owner-group --build pkg classic-writer_0.6.0_all.deb` in this source folder. After installing dependencies, run both GUI tests:
+Run `dpkg-deb --root-owner-group --build pkg classic-writer_0.6.1_all.deb` in this source folder. After installing dependencies, run the GUI tests:
 
     QT_QPA_PLATFORM=offscreen /usr/bin/python3 -B tests/check.py
     QT_QPA_PLATFORM=offscreen /usr/bin/python3 -B tests/features.py
     QT_QPA_PLATFORM=offscreen /usr/bin/python3 -B tests/readability.py
 
 Bundled font update: corrected glyph advance widths for composed syllables and added the द्य mapping. The screenshot regression test measures legacy-font output against its Unicode master across 12 words. Run with QT_QPA_PLATFORM=offscreen /usr/bin/python3 -B tests/hindi_spacing.py.
+
+## Ribbon in 0.6.1
+
+See Ribbon-coverage.md for available commands and limitations. Keep the ribbon directory beside editor.py and install qt5-image-formats-plugins for WebP. The button artwork comes from seven supplied Word screenshots and is excluded from the MIT license. Run all six test scripts with the following command.
+
+    for test in tests/*.py; do QT_QPA_PLATFORM=offscreen /usr/bin/python3 -B "$test" || exit 1; done

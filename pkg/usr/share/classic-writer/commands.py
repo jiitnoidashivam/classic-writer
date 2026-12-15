@@ -323,8 +323,17 @@ class Commands:
                 fields.append(text.strip())
             sources.append(fields);self.edit.document().setProperty('sources',json.dumps(sources));self.edit.document().setModified(True)
         else:fields=sources[names.index(selected)]
-        self.edit.insertPlainText('('+fields[0]+', '+fields[1]+')')
+        style=getattr(self,'citation_style','APA')
+        value={'APA':fields[0]+', '+fields[1],'MLA':fields[0],'Chicago':fields[0]+' '+fields[1]}[style]
+        self.edit.insertPlainText('('+value+')')
     def bibliography(self):
         sources=self.sources()
         if not sources:QMessageBox.information(self,'Bibliography','Add a source using Insert Citation first.');return
+        style=getattr(self,'citation_style','APA')
+        if style=='MLA':
+            self.edit.insertPlainText('Works Cited\n'+'\n'.join(f'{a}. {t}. {y}.' for a,y,t in sorted(sources))+'\n')
+            return
+        if style=='Chicago':
+            self.edit.insertPlainText('Bibliography\n'+'\n'.join(f'{a}. {y}. {t}.' for a,y,t in sorted(sources))+'\n')
+            return
         self.edit.insertPlainText('Bibliography\n'+'\n'.join(f'{a} ({y}). {t}.' for a,y,t in sorted(sources))+'\n')

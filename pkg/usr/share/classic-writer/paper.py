@@ -103,7 +103,39 @@ class PaperEdit(QTextEdit):
         h=int(self.page.height())
         if not h:return
         p=QPainter(self.viewport());p.setPen(QColor('#8497aa'))
+        if getattr(self,'grid',False):
+            p.save();p.setPen(QColor(70,112,161,54))
+            margin=round(self.document().documentMargin())
+            r=event.rect()
+            for x in range(margin,self.width()-margin,24):p.drawLine(x,r.top(),x,r.bottom())
+            for y in range((r.top()//24)*24,r.bottom()+1,24):p.drawLine(margin,y,self.width()-margin,y)
+            p.restore()
         offset=self.verticalScrollBar().value()
+        if getattr(self,'watermark',None) or getattr(self,'page_border',None):
+            for i in range(max(0,(event.rect().top()+offset)//h),min(self.document().pageCount(),(event.rect().bottom()+offset)//h+1)):
+                p.save();p.translate(0,i*h-offset)
+                if getattr(self,'page_border',None):
+                    p.setPen(QColor(self.page_border));p.drawRect(26,26,self.width()-52,h-52)
+                if getattr(self,'watermark',None):
+                    p.translate(self.width()/2,h/2);p.rotate(-35)
+                    font=p.font();font.setPointSize(50);p.setFont(font)
+                    p.setPen(QColor(100,100,100,60));p.drawText(-self.width()//2,-65,self.width(),130,Qt.AlignCenter,self.watermark)
+                p.restore()
+        if getattr(self,'line_numbers',False):
+            p.save()
+            font=p.font();font.setPointSize(8);p.setFont(font)
+            layout=self.document().documentLayout()
+            block=self.document().begin()
+            while block.isValid():
+                top=layout.blockBoundingRect(block).top()-offset
+                if top>event.rect().bottom():break
+                lines=block.layout()
+                for j in range(lines.lineCount()):
+                    line=lines.lineAt(j)
+                    y=round(top+line.y()+line.ascent())
+                    if y>=event.rect().top():p.drawText(10,y,str(block.firstLineNumber()+j+1))
+                block=block.next()
+            p.restore()
         lo=max(1,(event.rect().top()+offset)//h);hi=min(self.document().pageCount(),(event.rect().bottom()+offset)//h+1)
         for i in range(lo,hi+1):
             if i>=self.document().pageCount():break
@@ -115,13 +147,36 @@ class PaperView(QGraphicsView):
     BASE_SCALE=1.4
     def __init__(self,editor,ruler):
         super().__init__()
-        self.setScene(QGraphicsScene(self));self.setBackgroundBrush(QColor('#c4d3e4'))
+        self.setScene(QGraphicsScene(self));self.setFrameShape(QFrame.NoFrame)
+        self.setViewportUpdateMode(QGraphicsView.FullViewportUpdate)
+        self.setStyleSheet('QScrollBar:vertical{width:18px;background:#d0e2f7}QScrollBar::handle:vertical{min-height:35px;border:1px solid #8ea9cb;border-radius:3px;background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #edf6ff,stop:.5 #c5d8ef,stop:1 #dbeaff)}')
         self.setAlignment(Qt.AlignHCenter|Qt.AlignTop)
         self.sheet=self.scene().addWidget(editor);self.guide=self.scene().addWidget(ruler)
         self.sheet.setPos(0,26);self.guide.setPos(0,2)
         self.setRenderHints(QPainter.TextAntialiasing|QPainter.SmoothPixmapTransform)
         self.setResizeAnchor(QGraphicsView.AnchorViewCenter)
         self.sheet.geometryChanged.connect(self.bounds)
+    def drawBackground(self,painter,rect):
+        from PyQt5.QtGui import QLinearGradient
+        painter.save()
+        painter.resetTransform()
+        area=self.viewport().rect()
+        gradient=QLinearGradient(0,0,0,area.height())
+        for stop,color in [(0,'#a4c2e6'),(.25,'#83a6d1'),(.74,'#527bac'),(1,'#648fca')]:
+            gradient.setColorAt(stop,QColor(color))
+        painter.fillRect(area,gradient)
+        from PyQt5.QtGui import QPainterPath
+        path=QPainterPath()
+        path.moveTo(0,0)
+        path.lineTo(area.width()*.22,0)
+        path.quadTo(area.width()*.1,area.height()*.053,0,area.height()*.17)
+        path.closeSubpath()
+        painter.fillPath(path,QColor(237,246,255,48))
+        painter.restore()
+        page=self.sheet.sceneBoundingRect()
+        for i in range(5,0,-1):
+            painter.setPen(QColor(14,42,78,12+5*(5-i)))
+            painter.drawRect(page.adjusted(-i,-i,i,i))
     def bounds(self):
         self.setSceneRect(self.sheet.sceneBoundingRect().adjusted(-12,-26,12,18))
     def zoom(self,percent):

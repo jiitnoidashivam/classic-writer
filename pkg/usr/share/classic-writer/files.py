@@ -114,6 +114,8 @@ def read_paragraph(p,cursor,z,rels,comments,numbers,links,notes,number_lists):
             if val and val.isdigit():setter(int(val)/15)
         val=value(pp,'ind','left')
         if val and val.isdigit():bf.setLeftMargin(int(val)/15)
+        right=value(pp,'ind','right')
+        if right and right.isdigit():bf.setRightMargin(int(right)/15)
         hanging=value(pp,'ind','hanging')
         if hanging and hanging.isdigit():bf.setTextIndent(-int(hanging)/15)
         line=value(pp,'spacing','line')
@@ -174,7 +176,7 @@ def write_docx(path,document):
         if bf.pageBreakPolicy() & QTextFormat.PageBreak_AlwaysBefore:put(pp,'pageBreakBefore')
         spacing={'before':round(bf.topMargin()*15),'after':round(bf.bottomMargin()*15)}
         if bf.lineHeightType()==QTextBlockFormat.ProportionalHeight:spacing.update(line=round(bf.lineHeight()*2.4),lineRule='auto')
-        put(pp,'spacing',**spacing);put(pp,'ind',left=round(bf.leftMargin()*15),hanging=max(0,round(-bf.textIndent()*15)))
+        put(pp,'spacing',**spacing);put(pp,'ind',left=round(bf.leftMargin()*15),right=round(bf.rightMargin()*15),hanging=max(0,round(-bf.textIndent()*15)))
         listing=block.textList()
         if listing:
             token=listing.objectIndex();numid=lists.setdefault(token,(len(lists)+1,listing.format().style()))[0]
