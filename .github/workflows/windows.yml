@@ -1,0 +1,32 @@
+name: Classic Writer 2.0 desktop installers
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker buildx build --platform linux/amd64 --output type=local,dest=dist .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClassicWriter-2.0-installers
+          path: dist/
+          if-no-files-found: error
+  startup:
+    needs: package
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ClassicWriter-2.0-installers
+          path: dist
+      - name: Install and check editor
+        shell: powershell
+        timeout-minutes: 5
+        run: |
+          $setup = Resolve-Path "dist/ClassicWriter-2.0-Setup.exe"
+          $job = Start-Process -FilePath $setup.Path -ArgumentList '/S' -PassThru -Wait
+          if ($job.ExitCode -ne 0) { throw "Setup failed" }
+          & .\windows\check-installed.ps1

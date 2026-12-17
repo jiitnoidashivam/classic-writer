@@ -1,0 +1,10 @@
+*
+!windows/
+!windows/**
+!editor/
+!editor/**
+**/__pycache__
+**/*.pyc
+
+!linux/
+!linux/**
