@@ -12,6 +12,14 @@ docker buildx build --platform linux/amd64 --output type=local,dest=dist .
 
 Look in dist for ClassicWriter-2.0-Setup.exe, classic-writer_2.0.0-1_amd64.deb and SHA256SUMS.txt. The three Windows runtime folders are intermediate files. Only the selected runtime installs on a Windows PC.
 
+For only the Windows installer and its checksum, run this instead.
+
+```sh
+docker buildx build --platform linux/amd64 --build-arg CW_BUILD_LINUX=0 --output type=local,dest=dist-windows .
+```
+
+The default build installs libc6-dev and checks the Linux launcher before packaging. Docker can reuse the existing dependency download layer when the previous build stopped at stdio.h.
+
 ## Direct Debian 13 amd64 build
 
 Install the build packages listed in the Dockerfile using apt. Run the following as a regular user from the extracted source folder.
